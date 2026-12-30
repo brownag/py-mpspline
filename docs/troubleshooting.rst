@@ -91,7 +91,7 @@ A: The message lists the cause. Each profile needs at least 2 horizons, and each
 
 With ``strict=False`` this is logged as a warning instead of raised, and the profile is not harmonized.
 
-Gaps between horizons are allowed: they are logged as a warning and interpolated. Overlaps are logged as a warning and give NaN for every depth:
+Gaps between horizons are allowed: they are logged as a warning and interpolated. Overlaps are logged as a warning and the profile is not harmonized: every depth is NaN with the default ``mode='dcm'``, and there is no output with ``'1cm'`` or ``'icm'``:
 
 .. code-block:: python
 
@@ -243,7 +243,7 @@ A:
     # Raises exception on first error
     df = mpspline(profiles, strict=True)
 
-Use ``strict=True`` when debugging, ``strict=False`` for production. Overlapping horizons are not treated as an error in either mode: they log a warning and give NaN.
+Use ``strict=True`` when debugging, ``strict=False`` for production. Overlapping horizons do not raise an exception with either setting; see the question on invalid horizon sequences above.
 
 **Q: How do I see validation warnings?**
 
@@ -265,7 +265,11 @@ A: With ``parallel=True``, profiles are returned as workers finish. The values a
 
 **Q: How do I compare results with the R mpspline2?**
 
-A: Use the same ``lam``, ``vlow``, ``vhigh`` and depths. The two packages solve the same equations, so interval estimates and RMSE should agree to floating-point precision. The 1cm output differs in length: ``mpspline2`` pads it with missing values down to the deepest output depth, while mpspline stops just below the profile.
+A: Use the same ``lam``, ``vlow``, ``vhigh`` and depths. The two packages solve the same equations, so interval estimates and RMSE should agree to floating-point precision when horizon depths are whole centimeters. Known differences:
+
+- With fractional depths, the interval containing the bottom of the profile can differ slightly
+- For a profile with only one valid horizon, ``mpspline2`` returns the measured value and mpspline does not harmonize it
+- The 1cm output of ``mpspline2`` ends at the deepest output depth, while the output of mpspline ends just below the profile
 
 **Q: What's the meaning of the 'lam' parameter?**
 

@@ -86,7 +86,8 @@ Parameters
 **vlow** : float
     Minimum constraint for predictions (default: 0.0)
 
-    Predictions below this value are raised to it. Lower the default for properties that can be negative. For example:
+    Predictions below this value are raised to it. Lower the default for properties that can be negative.
+    Neither ``vlow`` nor ``vhigh`` is applied with ``mode='icm'``. For example:
 
     .. code-block:: python
 

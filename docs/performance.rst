@@ -62,7 +62,7 @@ Example:
     result = mpspline(
         profile,
         var_name=['clay', 'sand', 'silt', 'om', 'bdensity'],
-        target_depths=[(0, 5), (5, 10), (10, 15), ...]  # 20 intervals
+        target_depths=[(d, d + 5) for d in range(0, 100, 5)]  # 20 intervals
     )
 
 Memory Usage

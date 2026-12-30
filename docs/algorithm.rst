@@ -115,9 +115,9 @@ Parameters That Matter
 
 Smoothing parameter (default: 0.1). It is the weight on the roughness penalty, so **larger values give a smoother curve** and smaller values follow the data more closely:
 
-- **Small lambda** (0.01): Little smoothing. Fitted horizon averages nearly equal the measured values.
-- **Default lambda** (0.1): Light smoothing.
-- **Large lambda** (1.0 and above): Strong smoothing. Differences between horizons shrink, and for very large values every depth approaches the mean of the horizon values.
+- **Small lambda** (0.01): Little smoothing. Fitted horizon averages nearly equal the measured values. Suits accurate measurements.
+- **Default lambda** (0.1): Light smoothing. When in doubt, use this.
+- **Large lambda** (1.0 and above): Strong smoothing. Suits noisy or uncertain measurements, or profiles where variability between horizons seems excessive. Real differences between horizons shrink, and for very large values every depth approaches the mean of the horizon values.
 
 The meaning and scale are the same as ``lam`` in the R package ``mpspline2``.
 
@@ -178,25 +178,6 @@ Limitations
 2. **Few horizons**: Requires minimum 2 horizons per profile
 3. **Assumption**: Assumes smooth depth function (not appropriate for all properties)
 4. **Parameter selection**: Choice of lambda affects results
-
-When to Use Different Lambda Values
-------------------------------------
-
-**Use lambda = 0.01 (follow the data):**
-
-- Measurements are accurate and precise
-- Fitted horizon averages should stay close to observed values
-
-**Use lambda = 0.1 (default):**
-
-- Normal soil profile data
-- When in doubt, use this
-
-**Use lambda = 1.0 (smooth):**
-
-- Noisy or uncertain measurements
-- Variability between horizons seems excessive
-- Real contrasts between horizons may be reduced
 
 Algorithm Diagram
 -----------------

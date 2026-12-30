@@ -178,7 +178,7 @@ except ValueError as e:
 
 ## Troubleshooting
 
-**All results are NaN**: Horizons must not overlap. Gaps are allowed and are interpolated.
+**All results are NaN or missing**: Horizons must not overlap. Gaps are allowed and are interpolated.
 ```python
 # Wrong
 {'upper': 0, 'lower': 30}, {'upper': 20, 'lower': 50}

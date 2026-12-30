@@ -485,6 +485,9 @@ def spline_one(
         # No splining possible with single horizon
         logger.warning("Single horizon - no splining possible")
         return {
+            "est_icm": values,
+            "depths_top": depths_top,
+            "depths_bottom": depths_bottom,
             "est_dcm": np.full(len(target_depths), values[0]),
             "names_dcm": [f"{t:03d}_{b:03d}_cm" for t, b in target_depths],
             "est_1cm": np.full(int(depths_bottom[0]), values[0]),
@@ -585,6 +588,9 @@ def spline_multiple(
             except Exception as e:
                 logger.error(f"Error processing site {site_id}, variable {v_name}: {e}")
                 site_results[str(site_id)] = {
+                    "est_icm": np.array([]),
+                    "depths_top": np.array([]),
+                    "depths_bottom": np.array([]),
                     "est_dcm": np.full(len(target_depths), np.nan),
                     "names_dcm": [f"{t:03d}_{b:03d}_cm" for t, b in target_depths],
                     "est_1cm": np.array([]),

@@ -223,6 +223,16 @@ def test_overlapping_horizons_give_no_rows(mode, strict):
     assert mpspline({"horizons": horizons}, mode=mode, strict=strict) == []
 
 
+def test_icm_with_one_usable_horizon():
+    """Input interval mode returns the measured value if only one horizon has valid depths."""
+    horizons = [
+        {"upper": 0, "lower": 20, "clay": 20.0},
+        {"upper": float("nan"), "lower": 50, "clay": 30.0},
+    ]
+    result = mpspline({"horizons": horizons}, mode="icm", strict=True)
+    assert [(r["upper"], r["lower"], r["value"]) for r in result] == [(0, 20, 20.0)]
+
+
 class TestToSoilProfileCollection:
     """Test conversion of mpspline() output to SoilProfileCollection."""
 
@@ -283,6 +293,7 @@ class TestToSoilProfileCollection:
             (((1,), (1,)), {}, "unique for each profile"),
             (((1,), (1, ((0, 10), (10, 60)))), {"mode": "icm"}, "unique for each profile"),
             (((1,),), {"target_depths": [(0, 30), (20, 50)]}, "do not overlap"),
+            (((1,),), {"target_depths": [(0, 5), (15, 5)]}, "inverted"),
             (((1, ((0, 20),)),), {}, "No harmonized results"),
         ],
     )
@@ -290,6 +301,17 @@ class TestToSoilProfileCollection:
         """Input that cannot be converted faithfully is rejected."""
         df = mpspline([self.profile(*p) for p in profiles], **kwargs)
         with pytest.raises(ValueError, match=message):
+            to_soilprofilecollection(df)
+
+    def test_single_wide_profile(self):
+        """A single profile's wide output is a dict, which has no depth columns."""
+        with pytest.raises(ValueError, match="Missing columns"):
+            to_soilprofilecollection(mpspline(self.profile(1), output_type="wide"))
+
+    def test_only_ids(self):
+        """Output with no properties other than IDs has nothing to convert."""
+        df = mpspline([self.profile(1, ids={"cokey": 1})], var_name="cokey")
+        with pytest.raises(ValueError, match="No harmonized results"):
             to_soilprofilecollection(df)
 
     def test_missing_id(self):

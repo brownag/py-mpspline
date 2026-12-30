@@ -641,7 +641,7 @@ def to_soilprofilecollection(
         harmonized_df: Output of mpspline() with output_type='long' and
             mode 'dcm' or 'icm'
         idcol: Column name for site/component identifier. Must be present and
-            unique for each profile. Horizon properties with this name, or named
+            unique for each profile; repeats are not always detected. Horizon properties with this name, or named
             'hzid', are dropped.
         depthcols: Tuple of (upper_depth_col, lower_depth_col) names
 
@@ -651,7 +651,7 @@ def to_soilprofilecollection(
     Raises:
         ImportError: If soilprofilecollection is not installed
         ValueError: If there are no results, required columns are missing, or
-            profiles have missing identifiers or overlapping depths
+            profiles have missing identifiers or invalid depths
     """
     if not HAS_SPC:
         raise ImportError(
@@ -659,7 +659,11 @@ def to_soilprofilecollection(
             "Install with: pip install mpspline[spc]"
         )
 
-    df = pd.DataFrame(harmonized_df)
+    # A dict is wide output for one profile, reported below as missing columns
+    df = pd.DataFrame([harmonized_df] if isinstance(harmonized_df, dict) else harmonized_df)
+    if "var_name" in df.columns:
+        # Numeric IDs stored in the horizons are splined like any other property
+        df = df[~df["var_name"].isin([idcol, "hzid"])]
     if df.empty:
         raise ValueError("No harmonized results to convert")
 
@@ -674,24 +678,30 @@ def to_soilprofilecollection(
     if df[idcol].isna().any():
         raise ValueError(f"Every profile needs a value for '{idcol}'")
 
-    # Numeric IDs stored in the horizons are splined like any other property
-    df = df[~df["var_name"].isin([idcol, "hzid"])]
-
-    hz_df = df.drop_duplicates([*keys, "var_name"])
-    has_duplicates = len(hz_df) < len(df)
-    hz_df = hz_df.pivot(index=keys, columns="var_name", values="value")
-    hz_df = hz_df.rename_axis(columns=None).reset_index()
-    if has_duplicates or (hz_df[top] < hz_df.groupby(idcol)[bottom].shift()).any():
+    # One row per interval, sorted by profile and depth
+    intervals = df[keys].drop_duplicates().sort_values(keys)
+    invalid = pd.concat(
+        [
+            df.loc[df.duplicated([*keys, "var_name"]), idcol],
+            intervals.loc[intervals[top] >= intervals[bottom], idcol],
+            intervals.loc[intervals[top] < intervals.groupby(idcol)[bottom].shift(), idcol],
+        ]
+    ).unique()
+    if len(invalid):
         raise ValueError(
-            f"Duplicate or overlapping depths within a profile. Check that '{idcol}' is "
-            "unique for each profile and that target_depths do not overlap."
+            f"Duplicate, inverted, or overlapping depths for '{idcol}': {invalid[:5].tolist()}. "
+            f"Check that '{idcol}' is unique for each profile, and that horizons and "
+            "target_depths do not overlap."
         )
+
+    hz_df = df.pivot(index=keys, columns="var_name", values="value")
+    hz_df = hz_df.rename_axis(columns=None).reset_index()
     hz_df["hzid"] = range(len(hz_df))
 
     site = df.drop(columns=[top, bottom, "var_name", "value"]).drop_duplicates(idcol)
 
     # validate=False: SoilProfileCollection rejects gaps, which are valid here.
-    # Overlaps are checked above.
+    # Inverted and overlapping intervals are checked above.
     return SoilProfileCollection(
         hz_df, site=site, idname=idcol, hzidname="hzid", depthcols=depthcols, validate=False
     )

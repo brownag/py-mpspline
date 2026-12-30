@@ -86,7 +86,7 @@ Test that mpspline is correctly installed:
 
     >>> import mpspline
     >>> print(mpspline.__version__)
-    0.1.0
+    0.2.0
 
 Or run the quick test:
 

@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `mpspline.__version__` now matches the released package version
+
 ## [0.2.0] - 2026-01-13
 
 This release introduces flexible output formats and modes, allowing users to choose between tidy (long) and spreadsheet-style (wide) formats, with support for multiple depth resolution modes.

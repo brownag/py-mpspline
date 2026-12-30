@@ -386,10 +386,6 @@ def _validate_and_prepare_data(
 
     s = s[s[var_name].notna()].copy()
 
-    if len(s) < 2:
-        logger.warning(f"Less than 2 valid horizons for {var_name}")
-        return None
-
     # Replace missing upper depth of first row with 0
     if s[depth_col_top].iloc[0] is None or pd.isna(s[depth_col_top].iloc[0]):
         s.loc[s.index[0], depth_col_top] = 0
@@ -407,6 +403,10 @@ def _validate_and_prepare_data(
 
     # Remove inverted depths (UD > LD)
     s = s[s[depth_col_top] < s[depth_col_bottom]]
+
+    if len(s) < 2:
+        logger.warning(f"Less than 2 valid horizons for {var_name}")
+        return None
 
     # Sort by upper depth, then lower depth
     s = s.sort_values([depth_col_top, depth_col_bottom]).reset_index(drop=True)
@@ -479,21 +479,6 @@ def spline_one(
     depths_top = s[depth_col_top].values.astype(float)
     depths_bottom = s[depth_col_bottom].values.astype(float)
     values = s[var_name].values.astype(float)
-
-    # Handle single horizon case
-    if len(depths_top) == 1:
-        # No splining possible with single horizon
-        logger.warning("Single horizon - no splining possible")
-        return {
-            "est_icm": values,
-            "depths_top": depths_top,
-            "depths_bottom": depths_bottom,
-            "est_dcm": np.full(len(target_depths), values[0]),
-            "names_dcm": [f"{t:03d}_{b:03d}_cm" for t, b in target_depths],
-            "est_1cm": np.full(int(depths_bottom[0]), values[0]),
-            "rmse": 0.0,
-            "rmse_iqr": 0.0,
-        }
 
     # Estimate spline parameters
     params = _estimate_spline_parameters(depths_top, depths_bottom, values, lam=lam)

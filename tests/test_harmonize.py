@@ -223,14 +223,36 @@ def test_overlapping_horizons_give_no_rows(mode, strict):
     assert mpspline({"horizons": horizons}, mode=mode, strict=strict) == []
 
 
-def test_icm_with_one_usable_horizon():
-    """Input interval mode returns the measured value if only one horizon has valid depths."""
-    horizons = [
-        {"upper": 0, "lower": 20, "clay": 20.0},
-        {"upper": float("nan"), "lower": 50, "clay": 30.0},
-    ]
-    result = mpspline({"horizons": horizons}, mode="icm", strict=True)
-    assert [(r["upper"], r["lower"], r["value"]) for r in result] == [(0, 20, 20.0)]
+NAN = float("nan")
+
+
+@pytest.mark.parametrize("strict", [False, True])
+@pytest.mark.parametrize(
+    "depths",
+    [
+        [(0, 20), (NAN, 50)],  # one usable horizon
+        [(0, NAN), (NAN, 50)],
+        [(20, NAN), (NAN, 60)],  # none usable
+    ],
+)
+def test_fewer_than_two_usable_horizons(depths, strict):
+    """Values are not extended to other depths when too few horizons are usable."""
+    horizons = [{"upper": t, "lower": b, "clay": 20.0} for t, b in depths]
+    profile = {"horizons": horizons}
+    result = mpspline(profile, strict=strict)
+    assert len(result) == 6
+    assert all(np.isnan(r["value"]) for r in result)
+    assert mpspline(profile, mode="icm", strict=strict) == []
+
+
+def test_unrecognized_depth_names():
+    """The error names the missing fields; non-strict mode skips the profile."""
+    profile = {
+        "horizons": [{"start": 0, "end": 20, "clay": 1}, {"start": 20, "end": 50, "clay": 2}]
+    }
+    with pytest.raises(ValueError, match="missing fields: upper, lower"):
+        mpspline(profile, strict=True)
+    assert mpspline(profile) == []
 
 
 class TestToSoilProfileCollection:
@@ -313,6 +335,12 @@ class TestToSoilProfileCollection:
         df = mpspline([self.profile(1, ids={"cokey": 1})], var_name="cokey")
         with pytest.raises(ValueError, match="No harmonized results"):
             to_soilprofilecollection(df)
+
+    def test_reserved_idcol(self):
+        """The generated horizon ID column cannot be the profile ID."""
+        df = mpspline([self.profile(1)]).rename(columns={"cokey": "hzid"})
+        with pytest.raises(ValueError, match="idcol cannot be"):
+            to_soilprofilecollection(df, idcol="hzid")
 
     def test_missing_id(self):
         """Every profile needs an identifier."""

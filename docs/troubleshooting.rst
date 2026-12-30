@@ -60,7 +60,7 @@ A: Your input doesn't have a ``'horizons'`` key. In a list with ``strict=False``
         ]
     }
 
-**Q: KeyError: 'upper' or 'lower'**
+**Q: ValueError: Invalid horizon sequence: ... missing fields: upper, lower**
 
 A: Your horizons don't have recognized depth fields. Use one of these names:
 
@@ -268,8 +268,7 @@ A: With ``parallel=True``, profiles are returned as workers finish. The values a
 A: Use the same ``lam``, ``vlow``, ``vhigh`` and depths. The two packages solve the same equations, so interval estimates and RMSE should agree to floating-point precision when horizon depths are whole centimeters. Known differences:
 
 - When the profile bottom is a fractional depth, the interval containing it can differ or be missing in one package, and ``mpspline2`` can return a value for an interval below the profile where mpspline returns NaN
-- For a profile with only one valid horizon, ``mpspline2`` returns the measured value and mpspline does not harmonize it
-- If a missing depth leaves only one usable horizon, ``mpspline2`` returns missing values, while mpspline returns the measured value and, with ``mode='dcm'``, uses it for every interval
+- If a profile has only one usable horizon for a property, ``mpspline2`` can return the measured value within that horizon, while mpspline returns missing values
 - The 1cm output of ``mpspline2`` ends at the deepest output depth, while the output of mpspline ends just below the profile
 
 **Q: What's the meaning of the 'lam' parameter?**

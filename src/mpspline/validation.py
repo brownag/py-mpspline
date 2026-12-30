@@ -90,6 +90,7 @@ def validate_horizon_sequence(
         return result
 
     result.horizon_count = len(horizons)
+    bottom_depths = []
 
     # Check required fields and types
     for i, hz in enumerate(horizons):
@@ -119,6 +120,9 @@ def validate_horizon_sequence(
                     f"upper={hz.get('upper')}, lower={hz.get('lower')}"
                 )
             continue
+
+        if np.isfinite(depth_bottom):
+            bottom_depths.append(depth_bottom)
 
         # Check depth logic
         if depth_top < DEPTH_CONSTRAINTS["min_depth_top"]:
@@ -196,9 +200,8 @@ def validate_horizon_sequence(
                 )
 
     # Set max depth
-    if horizons:
-        max_depth = max(float(h["lower"]) for h in horizons)
-        result.max_depth = int(max_depth)
+    if bottom_depths:
+        result.max_depth = int(max(bottom_depths))
 
         if result.max_depth > MAX_DEPTH:
             result.warnings.append(

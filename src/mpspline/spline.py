@@ -85,7 +85,8 @@ class HorizonSequence:
 
         # Normalize horizon data (ensure numeric types)
         self.horizons = self._normalize_horizons(std_horizons)
-        self.max_depth = max(h["lower"] for h in self.horizons)
+        bottoms = [h["lower"] for h in self.horizons if not np.isnan(h["lower"])]
+        self.max_depth = max(bottoms, default=0.0)
         self.properties = self._extract_property_names()
 
     def _standardize_horizons(self, horizons: list[dict]) -> list[dict]:
@@ -451,10 +452,7 @@ def mpspline(
     if not isinstance(components, list):
         raise TypeError("obj must be a dict or a list of dicts")
 
-    logger.info(
-        f"Starting harmonization of {len(components)} components "
-        f"(parallel={parallel})"
-    )
+    logger.info(f"Starting harmonization of {len(components)} components (parallel={parallel})")
 
     # Process components
     if parallel:
@@ -664,6 +662,9 @@ def to_soilprofilecollection(
         df = df[~df["var_name"].isin([idcol, "hzid"])]
     if df.empty:
         raise ValueError("No harmonized results to convert")
+
+    if idcol == "hzid":
+        raise ValueError("idcol cannot be 'hzid', which is used for the generated horizon IDs")
 
     top, bottom = depthcols
     keys = [idcol, top, bottom]

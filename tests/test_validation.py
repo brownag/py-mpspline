@@ -190,6 +190,17 @@ class TestValidateHorizonSequence:
         result_strict = validate_horizon_sequence(horizons, strict=True)
         assert any("exceeds" in e.lower() for e in result_strict.errors)
 
+    def test_max_depth_ignores_unusable_depths(self):
+        """Maximum depth uses the readable bottom depths, even if the sequence is invalid."""
+        for lower, valid in ((float("nan"), True), (None, False)):
+            horizons = [
+                {"hzname": "A", "upper": 0, "lower": lower},
+                {"hzname": "B", "upper": 20, "lower": 50},
+            ]
+            result = validate_horizon_sequence(horizons)
+            assert result.is_valid is valid
+            assert result.max_depth == 50
+
 
 class TestMassPreservation:
     """Test validate_mass_preservation function."""

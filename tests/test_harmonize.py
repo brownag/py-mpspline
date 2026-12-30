@@ -237,12 +237,13 @@ NAN = float("nan")
         [(0, 30), (NAN, 10), (20, 50)],  # NaN horizon sorted between the overlapping ones
         [(NAN, 30), (20, 50)],  # first top is filled with 0
         [(0, 30), (20, NAN)],  # last bottom is filled
+        [(0, 20, NAN), (NAN, 50), (30, 60)],  # filled only if the first horizon is ignored
     ],
 )
 def test_strict_overlap_with_nan_depths(depths):
-    """Strict mode finds every overlap that the spline would reject."""
-    horizons = [{"upper": t, "lower": b, "clay": 20.0} for t, b in depths]
-    with pytest.raises(ValueError, match="Overlap detected"):
+    """Strict mode finds overlaps that depend on how missing depths and values are handled."""
+    horizons = [{"upper": t, "lower": b, "clay": (c or [20.0])[0]} for t, b, *c in depths]
+    with pytest.raises(ValueError, match="Overlap"):
         mpspline({"horizons": horizons}, strict=True)
 
 
@@ -360,14 +361,18 @@ class TestToSoilProfileCollection:
         """Profiles that share an ID but not metadata are not merged."""
         first = self.profile(1, breaks=((0, 10), (10, 20)))
         second = self.profile(1, breaks=((20, 30), (30, 40))) | {"compname": "other"}
-        df = mpspline([first, second], mode="icm")
-        with pytest.raises(ValueError, match="different metadata"):
+        other = self.profile(2) | {"compname": ["a list"]}
+        df = mpspline([first, second, other], mode="icm")
+        with pytest.raises(ValueError, match="compname"):
             to_soilprofilecollection(df)
 
-    def test_unhashable_metadata(self):
-        """List and NaN metadata are kept."""
-        profile = self.profile(1) | {"tags": ["x"], "slope": NAN}
-        assert to_soilprofilecollection(mpspline([profile])).site.loc[1, "tags"] == ["x"]
+    def test_metadata_types(self):
+        """List, NaN and arbitrary object metadata are kept."""
+        profile = self.profile(1) | {"tags": ["x"], "slope": NAN, "source": object()}
+        site = to_soilprofilecollection(mpspline([profile])).site.loc[1]
+        assert site["tags"] == ["x"]
+        assert np.isnan(site["slope"])
+        assert type(site["source"]) is object
 
     def test_reserved_idcol(self):
         """The generated horizon ID column cannot be the profile ID."""

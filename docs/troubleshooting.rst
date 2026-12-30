@@ -268,6 +268,7 @@ A: With ``parallel=True``, profiles are returned as workers finish. The values a
 A: Use the same ``lam``, ``vlow``, ``vhigh`` and depths. The two packages solve the same equations, so interval estimates and RMSE should agree to floating-point precision when horizon depths are whole centimeters. Known differences:
 
 - When the profile bottom is a fractional depth, the interval containing it can differ or be missing in one package, and ``mpspline2`` can return a value for an interval below the profile where mpspline returns NaN
+- If the first horizon has no bottom depth, the last has no top depth, or any other horizon is missing a depth, mpspline drops that horizon, while ``mpspline2`` gives missing values or an error
 - If a profile has only one usable horizon for a property, ``mpspline2`` can return the measured value within that horizon, while mpspline returns missing values
 - The 1cm output of ``mpspline2`` ends at the deepest output depth, while the output of mpspline ends just below the profile
 

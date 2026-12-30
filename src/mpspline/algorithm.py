@@ -361,6 +361,7 @@ def _validate_and_prepare_data(
     var_name: str,
     depth_col_top: str = "UD",
     depth_col_bottom: str = "LD",
+    strict: bool = False,
 ) -> pd.DataFrame | None:
     """
     Validate and prepare horizon data for spline processing.
@@ -372,6 +373,7 @@ def _validate_and_prepare_data(
         var_name: Column name of variable to process
         depth_col_top: Column name for upper depth
         depth_col_bottom: Column name for lower depth
+        strict: If True, raise ValueError for overlapping depths
 
     Returns:
         Cleaned DataFrame or None if validation fails
@@ -414,7 +416,10 @@ def _validate_and_prepare_data(
     # Check for overlaps
     for i in range(len(s) - 1):
         if s[depth_col_bottom].iloc[i] > s[depth_col_top].iloc[i + 1]:
-            logger.warning("Overlapping depth ranges detected")
+            message = f"Overlapping depth ranges detected for {var_name}"
+            if strict:
+                raise ValueError(message)
+            logger.warning(message)
             return None
 
     return s
@@ -429,6 +434,7 @@ def spline_one(
     target_depths: list[tuple[int, int]] | None = None,
     vlow: float = 0.0,
     vhigh: float = 1000.0,
+    strict: bool = False,
 ) -> dict[str, np.ndarray | list[str] | float]:
     """
     Fit mass-preserving spline for a single soil profile.
@@ -446,6 +452,7 @@ def spline_one(
                       Default: GlobalSoilMap standard (0-5, 5-15, ..., 100-200)
         vlow: Minimum constraint on predictions (default 0)
         vhigh: Maximum constraint on predictions (default 1000)
+        strict: If True, raise ValueError for overlapping depths (default False)
 
     Returns:
         Dictionary with keys:
@@ -462,7 +469,7 @@ def spline_one(
         target_depths = GLOBALSM_DEPTHS
 
     # Validate and prepare data
-    s = _validate_and_prepare_data(df, var_name, depth_col_top, depth_col_bottom)
+    s = _validate_and_prepare_data(df, var_name, depth_col_top, depth_col_bottom, strict)
     if s is None:
         return {
             "est_icm": np.array([]),

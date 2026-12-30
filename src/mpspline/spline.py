@@ -306,6 +306,7 @@ def mpspline_one(
                 target_depths=target_depths,
                 vlow=vlow,
                 vhigh=vhigh,
+                strict=strict,
             )
 
             if output_type == "wide":
@@ -637,8 +638,8 @@ def to_soilprofilecollection(
         harmonized_df: Output of mpspline() with output_type='long' and
             mode 'dcm' or 'icm'
         idcol: Column name for site/component identifier. Must be present and
-            unique for each profile; repeats with the same metadata are not
-            always detected. Horizon properties with this name, or named
+            unique for each profile; repeats are not always detected if
+            their scalar metadata is the same. Horizon properties with this name, or named
             'hzid', are dropped.
         depthcols: Tuple of (upper_depth_col, lower_depth_col) names
 
@@ -685,7 +686,9 @@ def to_soilprofilecollection(
         [
             df.loc[df.duplicated([*keys, "var_name"]), idcol],
             intervals.loc[intervals[top] >= intervals[bottom], idcol],
-            intervals.loc[intervals[top] < intervals.groupby(idcol)[bottom].shift(), idcol],
+            intervals.loc[
+                intervals[top] < intervals.groupby(idcol, observed=True)[bottom].shift(), idcol
+            ],
         ]
     ).unique()
     if len(invalid):
@@ -700,12 +703,15 @@ def to_soilprofilecollection(
     hz_df["hzid"] = range(len(hz_df))
 
     site = df.drop(columns=[top, bottom, "var_name", "value"])
-    # Compare as text because metadata may hold unhashable values such as lists
-    distinct = site.astype(str).assign(**{idcol: site[idcol]}).drop_duplicates()
-    conflicts = distinct.loc[distinct[idcol].duplicated(), idcol].unique()
-    if len(conflicts):
+    # Lists and other objects cannot be compared reliably, so leave them out
+    cells = site.drop(columns=idcol).apply(
+        lambda col: col.map(lambda v: v if pd.api.types.is_scalar(v) else None)
+    )
+    differs = cells.groupby(site[idcol], sort=False, observed=True).nunique(dropna=False) > 1
+    if differs.any(axis=None):
         raise ValueError(
-            f"Profiles with the same '{idcol}' have different metadata: {conflicts[:5].tolist()}"
+            f"Metadata columns {differs.columns[differs.any()].tolist()} differ within the same "
+            f"'{idcol}': {differs.index[differs.any(axis=1)][:5].tolist()}"
         )
     site = site.drop_duplicates(idcol)
 

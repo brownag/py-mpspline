@@ -180,8 +180,8 @@ def validate_horizon_sequence(
 
     # Check sequence continuity and overlaps (only if all horizons are valid)
     if len(horizons) > 1 and result.is_valid:
-        # Treat NaN depths as the spline does: fill the first top and last bottom,
-        # and leave out other horizons with a NaN depth
+        # Fill a NaN first top and last bottom as the spline does, and leave out other
+        # horizons with a NaN depth. The spline repeats this check for each property.
         spans = [[float(h["upper"]), float(h["lower"]), h["hzname"]] for h in horizons]
         if np.isnan(spans[0][0]):
             spans[0][0] = 0.0

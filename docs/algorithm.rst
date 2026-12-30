@@ -94,7 +94,7 @@ For each original horizon :math:`i`, the average of the spline :math:`f` equals 
 
     \frac{1}{d_{bottom} - d_{top}} \int_{d_{top}}^{d_{bottom}} f(x)\,dx = \bar{s}_i
 
-With ``lam=0``, :math:`\bar{s}_i` is exactly the measured value. With ``lam > 0`` it moves away from the measured value, and the difference grows with ``lam``. The ``rmse`` returned by ``spline_one()`` summarizes that difference. Use ``mode='icm'`` to see the fitted values themselves.
+With ``lam=0``, :math:`\bar{s}_i` is exactly the measured value. With ``lam > 0`` it moves away from the measured value. The ``rmse`` returned by ``spline_one()`` summarizes the difference over all horizons, which grows with ``lam``; the difference for a single horizon can rise or fall. Use ``mode='icm'`` to see the fitted values themselves.
 
 Two details can shift averages slightly: the 1cm predictions are evaluated at the top of each centimeter, and clipping to ``vlow``/``vhigh`` changes any value outside those limits.
 

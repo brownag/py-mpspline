@@ -97,7 +97,7 @@ make all                # clean, install, lint-fix, test, build
 **Key Points**:
 - Depth aliases: accepts `upper`/`lower`, `top`/`bottom`, or `hzdept_r`/`hzdepb_r` (standardized internally)
 - Properties are auto-detected numeric fields (no explicit schema needed)
-- Horizons must not overlap (overlaps raise with `strict=True`; otherwise they give NaN, or no output with `mode='1cm'` or `'icm'`); gaps are allowed and interpolated
+- Horizons must not overlap (overlaps raise with `strict=True`; otherwise a property whose horizons overlap gives NaN, or no output with `mode='1cm'` or `'icm'`); gaps are allowed and interpolated
 
 ### Entry Point Patterns
 

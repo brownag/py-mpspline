@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- The `batch_size` parameter of `mpspline()`, which had no effect
+- The `batch_size` parameter of `mpspline()`, which had no effect. Pass `parallel` and later arguments by keyword, because their positions have shifted
 - The `SPLINE_TOLERANCE` constant, which was not used
 
 ### Changed

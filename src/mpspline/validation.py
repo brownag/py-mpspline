@@ -180,26 +180,29 @@ def validate_horizon_sequence(
 
     # Check sequence continuity and overlaps (only if all horizons are valid)
     if len(horizons) > 1 and result.is_valid:
-        sorted_hz = sorted(horizons, key=lambda h: float(h["upper"]))
+        # Treat NaN depths as the spline does: fill the first top and last bottom,
+        # and leave out other horizons with a NaN depth
+        spans = [[float(h["upper"]), float(h["lower"]), h["hzname"]] for h in horizons]
+        if np.isnan(spans[0][0]):
+            spans[0][0] = 0.0
+        if np.isnan(spans[-1][1]):
+            spans[-1][1] = max(s[0] for s in spans if not np.isnan(s[0])) + 10
+        spans = sorted(
+            (s for s in spans if not (np.isnan(s[0]) or np.isnan(s[1]))), key=lambda s: s[0]
+        )
 
-        for i in range(len(sorted_hz) - 1):
-            hz1 = sorted_hz[i]
-            hz2 = sorted_hz[i + 1]
-
-            depth1_bottom = float(hz1["lower"])
-            depth2_top = float(hz2["upper"])
-
+        for (_, depth1_bottom, name1), (depth2_top, _, name2) in zip(spans, spans[1:]):
             gap = depth2_top - depth1_bottom
             if gap > 0:
                 result.warnings.append(
-                    f"Gap detected between horizons: {hz1['hzname']} (bottom {depth1_bottom} cm) "
-                    f"and {hz2['hzname']} (top {depth2_top} cm), gap = {gap} cm"
+                    f"Gap detected between horizons: {name1} (bottom {depth1_bottom} cm) "
+                    f"and {name2} (top {depth2_top} cm), gap = {gap} cm"
                 )
 
             if gap < 0:  # Overlap
                 message = (
-                    f"Overlap detected between horizons: {hz1['hzname']} ({depth1_bottom} cm) "
-                    f"and {hz2['hzname']} ({depth2_top} cm), overlap = {abs(gap)} cm"
+                    f"Overlap detected between horizons: {name1} ({depth1_bottom} cm) "
+                    f"and {name2} ({depth2_top} cm), overlap = {abs(gap)} cm"
                 )
                 if strict:
                     result.is_valid = False

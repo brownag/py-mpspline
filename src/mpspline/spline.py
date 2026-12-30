@@ -637,7 +637,8 @@ def to_soilprofilecollection(
         harmonized_df: Output of mpspline() with output_type='long' and
             mode 'dcm' or 'icm'
         idcol: Column name for site/component identifier. Must be present and
-            unique for each profile; repeats are not always detected. Horizon properties with this name, or named
+            unique for each profile; repeats with the same metadata are not
+            always detected. Horizon properties with this name, or named
             'hzid', are dropped.
         depthcols: Tuple of (upper_depth_col, lower_depth_col) names
 
@@ -647,7 +648,8 @@ def to_soilprofilecollection(
     Raises:
         ImportError: If soilprofilecollection is not installed
         ValueError: If there are no results, required columns are missing, or
-            profiles have missing identifiers or invalid depths
+            profiles have missing identifiers, conflicting metadata, or invalid
+            depths
     """
     if not HAS_SPC:
         raise ImportError(
@@ -697,7 +699,15 @@ def to_soilprofilecollection(
     hz_df = hz_df.rename_axis(columns=None).reset_index()
     hz_df["hzid"] = range(len(hz_df))
 
-    site = df.drop(columns=[top, bottom, "var_name", "value"]).drop_duplicates(idcol)
+    site = df.drop(columns=[top, bottom, "var_name", "value"])
+    # Compare as text because metadata may hold unhashable values such as lists
+    distinct = site.astype(str).assign(**{idcol: site[idcol]}).drop_duplicates()
+    conflicts = distinct.loc[distinct[idcol].duplicated(), idcol].unique()
+    if len(conflicts):
+        raise ValueError(
+            f"Profiles with the same '{idcol}' have different metadata: {conflicts[:5].tolist()}"
+        )
+    site = site.drop_duplicates(idcol)
 
     # validate=False: SoilProfileCollection rejects gaps, which are valid here.
     # Inverted and overlapping intervals are checked above.

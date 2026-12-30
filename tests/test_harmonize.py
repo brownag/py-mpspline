@@ -231,6 +231,21 @@ def test_overlapping_horizons(invalid_horizons_overlap):
 NAN = float("nan")
 
 
+@pytest.mark.parametrize(
+    "depths",
+    [
+        [(0, 30), (NAN, 10), (20, 50)],  # NaN horizon sorted between the overlapping ones
+        [(NAN, 30), (20, 50)],  # first top is filled with 0
+        [(0, 30), (20, NAN)],  # last bottom is filled
+    ],
+)
+def test_strict_overlap_with_nan_depths(depths):
+    """Strict mode finds every overlap that the spline would reject."""
+    horizons = [{"upper": t, "lower": b, "clay": 20.0} for t, b in depths]
+    with pytest.raises(ValueError, match="Overlap detected"):
+        mpspline({"horizons": horizons}, strict=True)
+
+
 @pytest.mark.parametrize("strict", [False, True])
 @pytest.mark.parametrize(
     "depths",
@@ -340,6 +355,19 @@ class TestToSoilProfileCollection:
         df = mpspline([self.profile(1, ids={"cokey": 1})], var_name="cokey")
         with pytest.raises(ValueError, match="No harmonized results"):
             to_soilprofilecollection(df)
+
+    def test_conflicting_metadata(self):
+        """Profiles that share an ID but not metadata are not merged."""
+        first = self.profile(1, breaks=((0, 10), (10, 20)))
+        second = self.profile(1, breaks=((20, 30), (30, 40))) | {"compname": "other"}
+        df = mpspline([first, second], mode="icm")
+        with pytest.raises(ValueError, match="different metadata"):
+            to_soilprofilecollection(df)
+
+    def test_unhashable_metadata(self):
+        """List and NaN metadata are kept."""
+        profile = self.profile(1) | {"tags": ["x"], "slope": NAN}
+        assert to_soilprofilecollection(mpspline([profile])).site.loc[1, "tags"] == ["x"]
 
     def test_reserved_idcol(self):
         """The generated horizon ID column cannot be the profile ID."""

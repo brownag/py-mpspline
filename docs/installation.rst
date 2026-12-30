@@ -81,16 +81,8 @@ mpspline is pure Python, so build errors come from numpy, pandas, or scipy being
 Verifying Installation
 ----------------------
 
-Test that mpspline is correctly installed:
-
-.. code-block:: python
-
-    >>> import mpspline
-    >>> print(mpspline.__version__)
-    0.3.0
-
-Or run the quick test:
+Print the installed version:
 
 .. code-block:: bash
 
-    python -c "from mpspline import mpspline; print('mpspline is installed!')"
+    python -c "import mpspline; print(mpspline.__version__)"

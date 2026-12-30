@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The package version is defined only in `src/mpspline/__version__.py`
 - `to_soilprofilecollection()` requires long format output with depth columns. The default `depthcols` is `('upper', 'lower')`, horizon IDs are in a generated `hzid` column, and profile metadata is in the site table
 
 ### Fixed

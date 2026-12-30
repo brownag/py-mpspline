@@ -103,18 +103,20 @@ Controls the trade-off between smoothness and fit:
 **Continuity**
 
 The function is:
+
 - Continuous: No jumps
 - Smooth: No sharp angles
 - Differentiable: Can compute slopes
 
 Parameters That Matter
----------------------
+----------------------
 
 **lambda (lam)**
 
 Smoothing parameter (default: 0.1)
 
 Controls the trade-off between:
+
 - **Smoothness**: Smaller lambda = smoother curve
 - **Fidelity**: Larger lambda = follows data more closely
 
@@ -171,18 +173,21 @@ When to Use Different Lambda Values
 ------------------------------------
 
 **Use lambda = 0.01 (smooth):**
+
 - Noisy field measurements
 - Estimate is uncertain
 - Want conservative, smooth predictions
 - Variability between horizons seems excessive
 
 **Use lambda = 0.1 (default):**
+
 - Normal soil profile data
 - Good data quality
 - Want balanced fit
 - When in doubt, use this
 
 **Use lambda = 1.0 (fit close to data):**
+
 - Very accurate laboratory measurements
 - High precision data
 - Want predictions close to observed values
@@ -222,6 +227,7 @@ Given this profile:
 **Step 1**: Fit spline function
 
 The algorithm finds parameters that:
+
 - Pass through (0, 24.5) and (20, 24.5) boundary
 - Pass through (20, 35.2) and (50, 35.2) boundary
 - Smooth transition between horizons

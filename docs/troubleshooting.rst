@@ -1,5 +1,5 @@
 Troubleshooting & FAQ
-====================
+=====================
 
 Common issues and solutions.
 
@@ -270,6 +270,7 @@ A: Due to floating-point arithmetic, tiny differences (~0.001%) are normal.
 **Q: How do I compare results with the R mpspline2?**
 
 A: Results should be nearly identical (within 0.01%). Small differences are due to:
+
 - Python vs R numerical differences
 - Different random seeds if parallel
 - Rounding differences in display
@@ -289,6 +290,7 @@ If you've tried the above solutions:
 4. Open an issue on GitHub: https://github.com/brownag/py-mpspline/issues
 
 When reporting an issue, please include:
+
 - Python version: `python --version`
 - mpspline version: `python -c "import mpspline; print(mpspline.__version__)"`
 - Minimal code that reproduces the issue

@@ -55,6 +55,7 @@ def validate_horizon_sequence(
     Validate a sequence of horizons for spline processing.
 
     Checks:
+
     - Minimum number of horizons present
     - Required fields present in each horizon
     - Sequential/continuous depths (no gaps or major overlaps)
@@ -63,6 +64,7 @@ def validate_horizon_sequence(
 
     Args:
         horizons: List of horizon dicts with keys:
+
             - hzname: Horizon name (str)
             - upper: Depth to top (cm, int/float)
             - lower: Depth to bottom (cm, int/float)

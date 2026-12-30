@@ -47,6 +47,7 @@ System Requirements
 - **Python**: 3.10 or higher
 - **Operating System**: Linux, macOS, or Windows
 - **Dependencies**:
+
   - numpy >= 1.20.0
   - pandas >= 1.3.0
   - scipy >= 1.7.0

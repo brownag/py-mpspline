@@ -13,6 +13,7 @@ Includes standard depth intervals (GlobalSoilMap), soil properties, and validati
 # These are internationally recognized standard depth intervals used for soil
 # property assessment and comparison. Totals to 200 cm, appropriate for most
 # temperate to tropical soils.
+#: GlobalSoilMap standard depth intervals as (top, bottom) in cm.
 GLOBALSM_DEPTHS: list[tuple[int, int]] = [
     (0, 5),  # 0-5 cm (topsoil/organic layer interface)
     (5, 15),  # 5-15 cm (topsoil)
@@ -42,6 +43,7 @@ SHALLOW_DEPTHS: list[tuple[int, int]] = [
 # STANDARD SOIL PROPERTIES
 # ==============================================================================
 
+#: Common soil property names and their descriptions.
 STANDARD_SOIL_PROPERTIES: dict[str, str] = {
     # Particle size distribution
     "clay": "Clay content (%)",
@@ -68,8 +70,7 @@ STANDARD_SOIL_PROPERTIES: dict[str, str] = {
 # VALIDATION AND ALGORITHM PARAMETERS
 # ==============================================================================
 
-# Mass preservation tolerance for spline interpolation
-# Allows 0.0001% deviation from original total mass
+#: Relative tolerance for mass preservation checks (0.0001%).
 SPLINE_TOLERANCE: float = 1e-6
 
 # Minimum number of horizons required for spline fitting

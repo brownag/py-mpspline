@@ -59,10 +59,12 @@ class HorizonSequence:
 
         Args:
             horizons: List of horizon dicts with keys:
+
                 - hzname: Horizon name (str)
                 - upper: Depth to top (cm, int/float)
                 - lower: Depth to bottom (cm, int/float)
                 - [property names]: Property values (float)
+
             strict: If True, raise on validation errors instead of warnings
         """
         self.strict = strict
@@ -410,6 +412,7 @@ def mpspline(
         n_workers: Number of worker processes. Default: CPU count.
         strict: If True, raise on errors; else skip problematic components.
         output_type: 'long' (default) or 'wide'.
+
             - 'long': DataFrame rows (one per depth interval per property)
             - 'wide': DataFrame columns (flattened, all modes supported)
         mode: Output depth intervals

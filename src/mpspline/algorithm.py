@@ -140,6 +140,7 @@ def _estimate_spline_parameters(
 
     Returns:
         Dictionary with keys:
+
         - 's_bar': Smoothed values at knot points
         - 'b': Spline curvature parameters
         - 'b0': Boundary coefficients (lower)
@@ -213,6 +214,7 @@ def _fit_spline_predictions(
 
     Returns:
         Dictionary with keys:
+
         - 'est_1cm': Predictions at every 1cm depth
         - 'est_dcm': Predictions averaged to target depth intervals
         - 'names_dcm': Names of output intervals
@@ -445,6 +447,7 @@ def spline_one(
 
     Returns:
         Dictionary with keys:
+
         - 'est_dcm': Array of predictions at target depth intervals
         - 'names_dcm': Names of output intervals
         - 'est_1cm': Array of predictions at every 1cm

@@ -15,11 +15,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Corrected descriptions of mass preservation, recognized depth field names, gaps and overlaps, and `batch_size` (which has no effect)
 - Fixed links to the GitHub repository
 
+### Changed
+
+- `to_soilprofilecollection()` requires long format output with depth columns. The default `depthcols` is `('upper', 'lower')`, horizon IDs are in a generated `hzid` column, and profile metadata is in the site table
+
 ### Fixed
 
 - `mpspline.__version__` now matches the released package version
 - SSURGO depth names `hzdept_r` and `hzdepb_r` are now recognized, as documented since 0.1.0
-- `to_soilprofilecollection()` now works with long format output from `mpspline()`. It previously failed without a unique `hzname` column, and used placeholder depths of 0-100 cm. The default `depthcols` is now `('upper', 'lower')`
+- `to_soilprofilecollection()` now works with long format output from `mpspline()`. It previously failed without a unique `hzname` column, and used placeholder depths of 0-100 cm
 
 ## [0.2.0] - 2026-01-13
 

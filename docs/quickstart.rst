@@ -106,7 +106,7 @@ Process multiple profiles efficiently:
 Converting to SoilProfileCollection
 -----------------------------------
 
-With the optional ``soilprofilecollection`` package installed (``pip install "mpspline[spc]"``), convert long format results. Each profile needs a unique identifier:
+With the optional ``soilprofilecollection`` package installed (``pip install "mpspline[spc]"``), convert long format results. Each profile needs a unique identifier. Use ``mode='dcm'`` (the default) or ``mode='icm'``:
 
 .. code-block:: python
 

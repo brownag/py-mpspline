@@ -215,36 +215,77 @@ def test_depth_name_aliases(top, bottom):
     assert str(mpspline(profile(top, bottom), strict=True)) == str(expected)
 
 
-@pytest.mark.parametrize("mode", ["dcm", "icm"])
-def test_to_soilprofilecollection(mode):
-    """Long output converts with real depths, a column per property, and site metadata."""
-    pytest.importorskip("soilprofilecollection")
-    profiles = [
-        {
-            "cokey": k,
-            "compname": name,
-            "horizons": [
-                {"hzname": "A", "upper": 0, "lower": 20, "clay": 20.0 + k, "sand": 50.0},
-                {"hzname": "B", "upper": 20, "lower": 50, "clay": 30.0, "sand": 40.0},
-            ],
-        }
-        for k, name in ((2, "Miami"), (1, "Crosby"))
-    ]
-    df = mpspline(profiles, mode=mode)
-    spc = to_soilprofilecollection(df)
+class TestToSoilProfileCollection:
+    """Test conversion of mpspline() output to SoilProfileCollection."""
 
-    hz = spc.horizons
-    assert len(hz) == len(df) / 2  # two properties
-    assert hz["hzid"].is_unique
-    assert spc.site.loc[2, "compname"] == "Miami"
-    for row in df.dropna().itertuples():
-        match = hz[(hz.cokey == row.cokey) & (hz.upper == row.upper) & (hz.lower == row.lower)]
-        assert match[row.var_name].tolist() == [row.value]
+    @pytest.fixture(autouse=True)
+    def _require_spc(self):
+        pytest.importorskip("soilprofilecollection")
 
+    @staticmethod
+    def profile(cokey, breaks=((0, 20), (20, 50)), ids=None):
+        """Build a profile with clay and sand; ids are added to each horizon."""
+        horizons = [
+            {
+                "upper": top,
+                "lower": bottom,
+                "clay": 20.0 + cokey + i,
+                "sand": 50.0 - i,
+                **(ids or {}),
+            }
+            for i, (top, bottom) in enumerate(breaks)
+        ]
+        return {"cokey": cokey, "compname": f"soil{cokey}", "horizons": horizons}
 
-def test_to_soilprofilecollection_requires_depths(simple_horizons):
-    """Wide output has no depth columns, so it is rejected rather than given fake depths."""
-    pytest.importorskip("soilprofilecollection")
-    df = mpspline([{"cokey": 1, "horizons": simple_horizons}], output_type="wide")
-    with pytest.raises(ValueError, match="upper"):
-        to_soilprofilecollection(df)
+    @pytest.mark.parametrize("mode", ["dcm", "icm"])
+    def test_values_and_site(self, mode):
+        """Each interval becomes one row, with values under the right profile and property."""
+        df = mpspline([self.profile(2), self.profile(1)], mode=mode)
+        spc = to_soilprofilecollection(df)
+
+        hz = spc.horizons
+        assert len(hz) == len(df) / 2  # two properties
+        assert spc.site.loc[2, "compname"] == "soil2"
+        for row in df.dropna().itertuples():
+            match = hz[(hz.cokey == row.cokey) & (hz.upper == row.upper) & (hz.lower == row.lower)]
+            assert match[row.var_name].tolist() == [row.value]
+
+    def test_single_profile(self):
+        """A single profile's long output is a list of records."""
+        spc = to_soilprofilecollection(mpspline(self.profile(1)))
+        assert len(spc.horizons) == 6
+
+    def test_ids_in_horizons(self):
+        """Numeric IDs stored in horizons, as in SSURGO tables, are not treated as data."""
+        df = mpspline([self.profile(k, ids={"cokey": k, "hzid": 7}) for k in (1, 2)])
+        hz = to_soilprofilecollection(df).horizons
+        assert set(hz["cokey"]) == {1, 2}
+        assert hz["hzid"].is_unique
+
+    def test_gap(self):
+        """Gaps between horizons are kept."""
+        df = mpspline([self.profile(1, breaks=((0, 20), (25, 50)))], mode="icm")
+        assert to_soilprofilecollection(df).horizons["upper"].tolist() == [0, 25]
+
+    @pytest.mark.parametrize(
+        "profiles,kwargs,message",
+        [
+            (((1,),), {"output_type": "wide"}, "Missing columns"),
+            (((1,),), {"mode": "1cm"}, "Missing columns"),
+            (((1,), (1,)), {}, "unique for each profile"),
+            (((1,), (1, ((0, 10), (10, 60)))), {"mode": "icm"}, "unique for each profile"),
+            (((1,),), {"target_depths": [(0, 30), (20, 50)]}, "do not overlap"),
+            (((1, ((0, 20),)),), {}, "No harmonized results"),
+        ],
+    )
+    def test_unusable_input(self, profiles, kwargs, message):
+        """Input that cannot be converted faithfully is rejected."""
+        df = mpspline([self.profile(*p) for p in profiles], **kwargs)
+        with pytest.raises(ValueError, match=message):
+            to_soilprofilecollection(df)
+
+    def test_missing_id(self):
+        """Every profile needs an identifier."""
+        no_id = {"horizons": self.profile(1)["horizons"]}
+        with pytest.raises(ValueError, match="cokey"):
+            to_soilprofilecollection(mpspline([self.profile(1), no_id]))

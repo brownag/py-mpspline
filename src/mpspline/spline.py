@@ -625,7 +625,7 @@ def _process_parallel(
 
 
 def to_soilprofilecollection(
-    harmonized_df: pd.DataFrame,
+    harmonized_df: pd.DataFrame | list[dict],
     idcol: str = "cokey",
     depthcols: tuple[str, str] = ("upper", "lower"),
 ) -> Any:
@@ -634,13 +634,15 @@ def to_soilprofilecollection(
 
     Requires soilprofilecollection package to be installed. Long format output
     is reshaped to one row per depth interval with a column per property, and
-    the remaining profile metadata becomes site data. A unique horizon ID column,
-    'hzid', is added if there is none.
+    the remaining profile metadata becomes site data. Rows are identified by a
+    generated 'hzid' column. Gaps between depth intervals are allowed.
 
     Args:
-        harmonized_df: DataFrame from mpspline() with output_type='long' and
+        harmonized_df: Output of mpspline() with output_type='long' and
             mode 'dcm' or 'icm'
-        idcol: Column name for site/component identifier
+        idcol: Column name for site/component identifier. Must be present and
+            unique for each profile. Horizon properties with this name, or named
+            'hzid', are dropped.
         depthcols: Tuple of (upper_depth_col, lower_depth_col) names
 
     Returns:
@@ -648,7 +650,8 @@ def to_soilprofilecollection(
 
     Raises:
         ImportError: If soilprofilecollection is not installed
-        ValueError: If the identifier or depth columns are missing
+        ValueError: If there are no results, required columns are missing, or
+            profiles have missing identifiers or overlapping depths
     """
     if not HAS_SPC:
         raise ImportError(
@@ -656,31 +659,39 @@ def to_soilprofilecollection(
             "Install with: pip install mpspline[spc]"
         )
 
-    keys = [idcol, *depthcols]
-    missing = [c for c in keys if c not in harmonized_df.columns]
+    df = pd.DataFrame(harmonized_df)
+    if df.empty:
+        raise ValueError("No harmonized results to convert")
+
+    top, bottom = depthcols
+    keys = [idcol, top, bottom]
+    missing = [c for c in [*keys, "var_name", "value"] if c not in df.columns]
     if missing:
         raise ValueError(
             f"Missing columns: {missing}. Use mpspline() output with output_type='long' "
             "and mode='dcm' or 'icm', and set idcol to your profile identifier."
         )
+    if df[idcol].isna().any():
+        raise ValueError(f"Every profile needs a value for '{idcol}'")
 
-    site = None
-    if {"var_name", "value"} <= set(harmonized_df.columns):
-        hz_df = harmonized_df.pivot(index=keys, columns="var_name", values="value")
-        hz_df = hz_df.rename_axis(columns=None).reset_index()
-        site = harmonized_df.drop(columns=[*depthcols, "var_name", "value"])
-        site = site.drop_duplicates(idcol)
-    else:
-        hz_df = harmonized_df.copy()
+    # Numeric IDs stored in the horizons are splined like any other property
+    df = df[~df["var_name"].isin([idcol, "hzid"])]
 
-    if "hzid" not in hz_df.columns:
-        hz_df["hzid"] = range(len(hz_df))
+    hz_df = df.drop_duplicates([*keys, "var_name"])
+    has_duplicates = len(hz_df) < len(df)
+    hz_df = hz_df.pivot(index=keys, columns="var_name", values="value")
+    hz_df = hz_df.rename_axis(columns=None).reset_index()
+    if has_duplicates or (hz_df[top] < hz_df.groupby(idcol)[bottom].shift()).any():
+        raise ValueError(
+            f"Duplicate or overlapping depths within a profile. Check that '{idcol}' is "
+            "unique for each profile and that target_depths do not overlap."
+        )
+    hz_df["hzid"] = range(len(hz_df))
 
+    site = df.drop(columns=[top, bottom, "var_name", "value"]).drop_duplicates(idcol)
+
+    # validate=False: SoilProfileCollection rejects gaps, which are valid here.
+    # Overlaps are checked above.
     return SoilProfileCollection(
-        hz_df,
-        site=site,
-        idname=idcol,
-        hzidname="hzid",
-        depthcols=depthcols,
-        hzdesgncol="hzname" if "hzname" in hz_df.columns else None,
+        hz_df, site=site, idname=idcol, hzidname="hzid", depthcols=depthcols, validate=False
     )

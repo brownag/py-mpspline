@@ -269,6 +269,7 @@ A: Use the same ``lam``, ``vlow``, ``vhigh`` and depths. The two packages solve 
 
 - When the profile bottom is a fractional depth, the interval containing it can differ or be missing in one package, and ``mpspline2`` can return a value for an interval below the profile where mpspline returns NaN
 - For a profile with only one valid horizon, ``mpspline2`` returns the measured value and mpspline does not harmonize it
+- If a missing depth leaves only one usable horizon, ``mpspline2`` returns missing values, while mpspline returns the measured value and, with ``mode='dcm'``, uses it for every interval
 - The 1cm output of ``mpspline2`` ends at the deepest output depth, while the output of mpspline ends just below the profile
 
 **Q: What's the meaning of the 'lam' parameter?**

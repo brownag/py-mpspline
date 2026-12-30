@@ -68,12 +68,13 @@ A: Your horizons don't have recognized depth fields. Use one of these names:
 
     {'upper': 0, 'lower': 20}      # Recommended
     {'top': 0, 'bottom': 20}
+    {'hzdept_r': 0, 'hzdepb_r': 20}  # SSURGO
 
-Other names are not recognized. For example, rename SSURGO fields first:
+Other names are not recognized. Rename them first:
 
 .. code-block:: python
 
-    names = {'hzdept_r': 'upper', 'hzdepb_r': 'lower'}
+    names = {'depth_min': 'upper', 'depth_max': 'lower'}
     horizons = [{names.get(k, k): v for k, v in hz.items()} for hz in horizons]
 
 **Q: ValueError: Invalid horizon sequence**

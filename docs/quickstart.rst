@@ -122,8 +122,8 @@ Horizon Input Format
 
 Each horizon should contain:
 
-- **Top depth** (required): Must be named ``upper`` or ``top``
-- **Bottom depth** (required): Must be named ``lower`` or ``bottom``
+- **Top depth** (required): Must be named ``upper``, ``top``, or ``hzdept_r``
+- **Bottom depth** (required): Must be named ``lower``, ``bottom``, or ``hzdepb_r``
 - **Horizon name** (optional): Can be named ``hzname``, ``name``, or ``label``
 - **Properties** (required): Any numeric fields to harmonize (clay, sand, silt, etc.)
 

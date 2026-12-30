@@ -43,7 +43,7 @@ Key Features
 ------------
 
 - **Data-agnostic**: Accepts any numeric property; no fixed schema
-- **Flexible input**: Accepts ``upper``/``lower`` or ``top``/``bottom`` depth names
+- **Flexible input**: Accepts ``upper``/``lower``, ``top``/``bottom``, or SSURGO ``hzdept_r``/``hzdepb_r`` depth names
 - **Mass-preserving**: Keeps horizon averages, up to the chosen amount of smoothing
 - **Bulk processing**: Efficiently handle hundreds or thousands of profiles
 - **Parallel processing**: Optional multiprocessing for large datasets

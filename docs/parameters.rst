@@ -232,8 +232,9 @@ Recognized depth field names:
 
     {'upper': 0, 'lower': 20}
     {'top': 0, 'bottom': 20}
+    {'hzdept_r': 0, 'hzdepb_r': 20}  # SSURGO
 
-Rename other depth fields, such as SSURGO ``hzdept_r`` and ``hzdepb_r``, before calling ``mpspline()``.
+Rename any other depth fields before calling ``mpspline()``.
 
 Property fields (any numeric field):
 

@@ -201,3 +201,15 @@ class TestModes:
         df = mpspline([{"cokey": 1, "horizons": simple_horizons}], mode="icm")
         # 2 horizons * 4 properties = 8 records
         assert len(df) == 8
+
+
+@pytest.mark.parametrize("top,bottom", [("top", "bottom"), ("hzdept_r", "hzdepb_r")])
+def test_depth_name_aliases(top, bottom):
+    """Depth aliases give the same result as upper/lower and are not harmonized themselves."""
+
+    def profile(t, b):
+        return {"horizons": [{t: 0, b: 20, "clay": 24.5}, {t: 20, b: 50, "clay": 35.2}]}
+
+    expected = mpspline(profile("upper", "lower"), strict=True)
+    assert expected
+    assert str(mpspline(profile(top, bottom), strict=True)) == str(expected)

@@ -133,7 +133,7 @@ Output:
 ### Horizon Input Format
 
 Required fields:
-- Depth: `upper` and `lower` (or `top` and `bottom`) in cm
+- Depth: `upper` and `lower` (or `top` and `bottom`, or SSURGO `hzdept_r` and `hzdepb_r`) in cm
 - Properties: numeric fields to harmonize
 
 Optional:

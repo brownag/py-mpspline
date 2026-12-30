@@ -29,7 +29,7 @@
 ### Data Flow
 
 1. **Input**: Profile dict or list with horizons to `mpspline()` entry point
-2. **Validation**: `HorizonSequence` standardizes keys (`top`/`upper`, `bottom`/`lower`) and validates
+2. **Validation**: `HorizonSequence` standardizes depth keys (`top`/`bottom`, `hzdept_r`/`hzdepb_r` to `upper`/`lower`) and validates
 3. **Processing**: `spline_one()` fits quadratic splines to horizon data
 4. **Output**: Returns multiple formats
    - `output_type`: "long" (default, tidy DataFrame format) or "wide" (flat dict/DataFrame columns)
@@ -95,7 +95,7 @@ make all                # clean, install, lint-fix, test, build
 ```
 
 **Key Points**:
-- Depth aliases: accepts `top`/`bottom` OR `upper`/`lower` (standardized internally)
+- Depth aliases: accepts `upper`/`lower`, `top`/`bottom`, or `hzdept_r`/`hzdepb_r` (standardized internally)
 - Properties are auto-detected numeric fields (no explicit schema needed)
 - Horizons must not overlap (overlaps give NaN); gaps are allowed and interpolated
 

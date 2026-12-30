@@ -89,10 +89,10 @@ class HorizonSequence:
         self.properties = self._extract_property_names()
 
     def _standardize_horizons(self, horizons: list[dict]) -> list[dict]:
-        """Map common depth column names (top, upper, bottom, lower) to standardized fields."""
+        """Map common depth names (e.g. top/bottom, SSURGO hzdept_r/hzdepb_r) to upper/lower."""
         standardized = []
-        depth_top_aliases = {"top", "upper"}
-        depth_bottom_aliases = {"bottom", "lower"}
+        depth_top_aliases = ("top", "hzdept_r")
+        depth_bottom_aliases = ("bottom", "hzdepb_r")
 
         for i, hz in enumerate(horizons):
             new_hz = dict(hz)

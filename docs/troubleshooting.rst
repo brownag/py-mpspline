@@ -91,7 +91,7 @@ A: The message lists the cause. Each profile needs at least 2 horizons, and each
 
 With ``strict=False`` this is logged as a warning instead of raised, and the profile is not harmonized.
 
-Gaps between horizons are allowed: they are logged as a warning and interpolated. Overlaps are logged as a warning and the profile is not harmonized: every depth is NaN with the default ``mode='dcm'``, and there is no output with ``'1cm'`` or ``'icm'``:
+Gaps between horizons are allowed: they are logged as a warning and interpolated. Overlaps, and horizons deeper than 400 cm, raise this error with ``strict=True``. With ``strict=False`` they are logged as a warning, and a profile with overlaps is not harmonized: every depth is NaN with the default ``mode='dcm'``, and there is no output with ``'1cm'`` or ``'icm'``:
 
 .. code-block:: python
 
@@ -133,7 +133,7 @@ A: This usually happens when the profile doesn't extend to those depths:
     # 100-200cm is NaN because the profile doesn't go that deep.
     # 60-100cm is the average of the 60-80cm part that is covered.
 
-Overlapping horizons also give NaN for every depth. See the question on invalid horizon sequences above.
+With ``strict=False``, overlapping horizons also give NaN for every depth. See the question on invalid horizon sequences above.
 
 Solution: Either extend your profile or use custom depths:
 
@@ -243,7 +243,7 @@ A:
     # Raises exception on first error
     df = mpspline(profiles, strict=True)
 
-Use ``strict=True`` when debugging, ``strict=False`` for production. Overlapping horizons do not raise an exception with either setting; see the question on invalid horizon sequences above.
+Use ``strict=True`` when debugging, ``strict=False`` for production.
 
 **Q: How do I see validation warnings?**
 

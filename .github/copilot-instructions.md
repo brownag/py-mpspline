@@ -97,7 +97,7 @@ make all                # clean, install, lint-fix, test, build
 **Key Points**:
 - Depth aliases: accepts `upper`/`lower`, `top`/`bottom`, or `hzdept_r`/`hzdepb_r` (standardized internally)
 - Properties are auto-detected numeric fields (no explicit schema needed)
-- Horizons must not overlap (overlaps give NaN, or no output with `mode='1cm'` or `'icm'`); gaps are allowed and interpolated
+- Horizons must not overlap (overlaps raise with `strict=True`; otherwise they give NaN, or no output with `mode='1cm'` or `'icm'`); gaps are allowed and interpolated
 
 ### Entry Point Patterns
 
@@ -174,8 +174,9 @@ df = mpspline(profiles_list, parallel=True)  # Use multiprocessing
 - Fewer than 2 horizons
 - Inverted depths (`upper > lower`)
 - Missing required fields (`upper`, `lower`)
+- Overlapping horizons, or depths over 400 cm (with `strict=True`; otherwise a warning)
 
-Gaps and overlaps only log warnings, even with `strict=True`.
+Gaps only log warnings.
 
 ### Algorithm Caching
 

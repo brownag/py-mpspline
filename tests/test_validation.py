@@ -189,6 +189,7 @@ class TestValidateHorizonSequence:
         # Strict mode should error
         result_strict = validate_horizon_sequence(horizons, strict=True)
         assert any("exceeds" in e.lower() for e in result_strict.errors)
+        assert not result_strict.is_valid
 
     def test_max_depth_ignores_unusable_depths(self):
         """Maximum depth uses the readable bottom depths, even if the sequence is invalid."""

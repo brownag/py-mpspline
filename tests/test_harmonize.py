@@ -215,12 +215,17 @@ def test_depth_name_aliases(top, bottom):
     assert str(mpspline(profile(top, bottom), strict=True)) == str(expected)
 
 
-@pytest.mark.parametrize("strict", [False, True])
-@pytest.mark.parametrize("mode", ["1cm", "icm"])
-def test_overlapping_horizons_give_no_rows(mode, strict):
-    """Profiles that cannot be splined give empty 1cm and icm output in either strict mode."""
-    horizons = [{"upper": 0, "lower": 30, "clay": 20}, {"upper": 20, "lower": 50, "clay": 30}]
-    assert mpspline({"horizons": horizons}, mode=mode, strict=strict) == []
+def test_overlapping_horizons(invalid_horizons_overlap):
+    """Overlaps raise in strict mode; otherwise the profile is not harmonized."""
+    profile = {"horizons": invalid_horizons_overlap}
+    with pytest.raises(ValueError, match="Overlap detected"):
+        mpspline(profile, strict=True)
+
+    result = mpspline(profile)
+    assert len(result) == 6
+    assert all(np.isnan(r["value"]) for r in result)
+    assert mpspline(profile, mode="1cm") == []
+    assert mpspline(profile, mode="icm") == []
 
 
 NAN = float("nan")

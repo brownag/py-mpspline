@@ -58,7 +58,8 @@ def validate_horizon_sequence(
 
     - Minimum number of horizons present
     - Required fields present in each horizon
-    - Sequential/continuous depths (gaps and overlaps give warnings)
+    - Sequential/continuous depths (gaps give warnings; overlaps give
+      warnings, or errors if strict)
     - Numeric types and reasonable ranges
     - Depth consistency
 
@@ -70,7 +71,8 @@ def validate_horizon_sequence(
             - lower: Depth to bottom (cm, int/float)
             - [property names]: Property values (float)
 
-        strict: If True, record depths beyond the maximum as errors, not warnings
+        strict: If True, record overlaps and depths beyond the maximum as errors,
+            not warnings
 
     Returns:
         ValidationResult with is_valid flag and detailed error/warning messages
@@ -145,6 +147,7 @@ def validate_horizon_sequence(
 
         if depth_bottom > DEPTH_CONSTRAINTS["max_horizon_depth"]:
             if strict:
+                result.is_valid = False
                 result.errors.append(
                     f"Horizon '{hz_name}' (index {i}) exceeds max depth: {depth_bottom} cm"
                 )
@@ -194,10 +197,15 @@ def validate_horizon_sequence(
                 )
 
             if gap < 0:  # Overlap
-                result.warnings.append(
+                message = (
                     f"Overlap detected between horizons: {hz1['hzname']} ({depth1_bottom} cm) "
                     f"and {hz2['hzname']} ({depth2_top} cm), overlap = {abs(gap)} cm"
                 )
+                if strict:
+                    result.is_valid = False
+                    result.errors.append(message)
+                else:
+                    result.warnings.append(message)
 
     # Set max depth
     if bottom_depths:

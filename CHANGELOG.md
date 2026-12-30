@@ -30,7 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `mpspline.__version__` now matches the released package version
 - SSURGO depth names `hzdept_r` and `hzdepb_r` are now recognized, as documented since 0.1.0
 - `to_soilprofilecollection()` now works with long format output from `mpspline()`. It previously failed without a unique `hzname` column, and used placeholder depths of 0-100 cm
-- `mode='icm'` with `strict=True` no longer raises a `KeyError` for overlapping horizons
+- `strict=True` now raises a `ValueError` for overlapping horizons and for horizons deeper than 400 cm. Neither raised an error before
+- `mode='icm'` with `strict=True` no longer raises a `KeyError` for a property with fewer than two usable horizons
 - A profile with only one horizon left after NaN depths are dropped now gives missing values. It previously used that horizon's value for every depth interval
 - Horizons without recognized depth fields now give a validation error that names the missing fields, or a warning with `strict=False`, instead of a `KeyError`. A NaN bottom depth in the first horizon no longer raises an error
 

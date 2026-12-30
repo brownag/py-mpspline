@@ -215,6 +215,14 @@ def test_depth_name_aliases(top, bottom):
     assert str(mpspline(profile(top, bottom), strict=True)) == str(expected)
 
 
+@pytest.mark.parametrize("strict", [False, True])
+@pytest.mark.parametrize("mode", ["1cm", "icm"])
+def test_overlapping_horizons_give_no_rows(mode, strict):
+    """Profiles that cannot be splined give empty 1cm and icm output in either strict mode."""
+    horizons = [{"upper": 0, "lower": 30, "clay": 20}, {"upper": 20, "lower": 50, "clay": 30}]
+    assert mpspline({"horizons": horizons}, mode=mode, strict=strict) == []
+
+
 class TestToSoilProfileCollection:
     """Test conversion of mpspline() output to SoilProfileCollection."""
 

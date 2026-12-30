@@ -465,6 +465,9 @@ def spline_one(
     s = _validate_and_prepare_data(df, var_name, depth_col_top, depth_col_bottom)
     if s is None:
         return {
+            "est_icm": np.array([]),
+            "depths_top": np.array([]),
+            "depths_bottom": np.array([]),
             "est_dcm": np.full(len(target_depths), np.nan),
             "names_dcm": [f"{t:03d}_{b:03d}_cm" for t, b in target_depths],
             "est_1cm": np.array([]),

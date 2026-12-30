@@ -103,6 +103,18 @@ Process multiple profiles efficiently:
     # 0      1     18.25      19.61       25.06  ...
     # 1      2     20.64      22.64       29.19  ...
 
+Converting to SoilProfileCollection
+-----------------------------------
+
+With the optional ``soilprofilecollection`` package installed (``pip install "mpspline[spc]"``), convert long format results. Each profile needs a unique identifier:
+
+.. code-block:: python
+
+    from mpspline import mpspline, to_soilprofilecollection
+
+    df = mpspline(profiles)
+    spc = to_soilprofilecollection(df, idcol='cokey')
+
 Default Depth Intervals
 -----------------------
 

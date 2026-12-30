@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from mpspline.spline import mpspline, mpspline_one
+from mpspline.spline import mpspline, mpspline_one, to_soilprofilecollection
 from mpspline.utils import extract_numeric_properties
 
 
@@ -213,3 +213,38 @@ def test_depth_name_aliases(top, bottom):
     expected = mpspline(profile("upper", "lower"), strict=True)
     assert expected
     assert str(mpspline(profile(top, bottom), strict=True)) == str(expected)
+
+
+@pytest.mark.parametrize("mode", ["dcm", "icm"])
+def test_to_soilprofilecollection(mode):
+    """Long output converts with real depths, a column per property, and site metadata."""
+    pytest.importorskip("soilprofilecollection")
+    profiles = [
+        {
+            "cokey": k,
+            "compname": name,
+            "horizons": [
+                {"hzname": "A", "upper": 0, "lower": 20, "clay": 20.0 + k, "sand": 50.0},
+                {"hzname": "B", "upper": 20, "lower": 50, "clay": 30.0, "sand": 40.0},
+            ],
+        }
+        for k, name in ((2, "Miami"), (1, "Crosby"))
+    ]
+    df = mpspline(profiles, mode=mode)
+    spc = to_soilprofilecollection(df)
+
+    hz = spc.horizons
+    assert len(hz) == len(df) / 2  # two properties
+    assert hz["hzid"].is_unique
+    assert spc.site.loc[2, "compname"] == "Miami"
+    for row in df.dropna().itertuples():
+        match = hz[(hz.cokey == row.cokey) & (hz.upper == row.upper) & (hz.lower == row.lower)]
+        assert match[row.var_name].tolist() == [row.value]
+
+
+def test_to_soilprofilecollection_requires_depths(simple_horizons):
+    """Wide output has no depth columns, so it is rejected rather than given fake depths."""
+    pytest.importorskip("soilprofilecollection")
+    df = mpspline([{"cokey": 1, "horizons": simple_horizons}], output_type="wide")
+    with pytest.raises(ValueError, match="upper"):
+        to_soilprofilecollection(df)

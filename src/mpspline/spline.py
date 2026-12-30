@@ -627,23 +627,28 @@ def _process_parallel(
 def to_soilprofilecollection(
     harmonized_df: pd.DataFrame,
     idcol: str = "cokey",
-    depthcols: tuple[str, str] = ("UD", "LD"),
-) -> Any | None:
+    depthcols: tuple[str, str] = ("upper", "lower"),
+) -> Any:
     """
     Convert harmonized results to SoilProfileCollection format (optional).
 
-    Requires soilprofilecollection package to be installed.
+    Requires soilprofilecollection package to be installed. Long format output
+    is reshaped to one row per depth interval with a column per property, and
+    the remaining profile metadata becomes site data. A unique horizon ID column,
+    'hzid', is added if there is none.
 
     Args:
-        harmonized_df: DataFrame from mpspline()
+        harmonized_df: DataFrame from mpspline() with output_type='long' and
+            mode 'dcm' or 'icm'
         idcol: Column name for site/component identifier
         depthcols: Tuple of (upper_depth_col, lower_depth_col) names
 
     Returns:
-        SoilProfileCollection object or None if soilprofilecollection unavailable
+        SoilProfileCollection object
 
     Raises:
         ImportError: If soilprofilecollection is not installed
+        ValueError: If the identifier or depth columns are missing
     """
     if not HAS_SPC:
         raise ImportError(
@@ -651,22 +656,31 @@ def to_soilprofilecollection(
             "Install with: pip install mpspline[spc]"
         )
 
-    # Prepare data in SoilProfileCollection format
-    # Extract depth columns if present, otherwise use placeholder
-    if depthcols[0] in harmonized_df.columns and depthcols[1] in harmonized_df.columns:
-        hz_df = harmonized_df.copy()
+    keys = [idcol, *depthcols]
+    missing = [c for c in keys if c not in harmonized_df.columns]
+    if missing:
+        raise ValueError(
+            f"Missing columns: {missing}. Use mpspline() output with output_type='long' "
+            "and mode='dcm' or 'icm', and set idcol to your profile identifier."
+        )
+
+    site = None
+    if {"var_name", "value"} <= set(harmonized_df.columns):
+        hz_df = harmonized_df.pivot(index=keys, columns="var_name", values="value")
+        hz_df = hz_df.rename_axis(columns=None).reset_index()
+        site = harmonized_df.drop(columns=[*depthcols, "var_name", "value"])
+        site = site.drop_duplicates(idcol)
     else:
-        # Create placeholder depths
         hz_df = harmonized_df.copy()
-        hz_df[depthcols[0]] = 0
-        hz_df[depthcols[1]] = 100
 
-    # Create SoilProfileCollection
-    spc = SoilProfileCollection(
+    if "hzid" not in hz_df.columns:
+        hz_df["hzid"] = range(len(hz_df))
+
+    return SoilProfileCollection(
         hz_df,
+        site=site,
         idname=idcol,
-        hzidname="hzname" if "hzname" in hz_df.columns else None,
+        hzidname="hzid",
         depthcols=depthcols,
+        hzdesgncol="hzname" if "hzname" in hz_df.columns else None,
     )
-
-    return spc

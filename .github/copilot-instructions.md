@@ -97,7 +97,7 @@ make all                # clean, install, lint-fix, test, build
 **Key Points**:
 - Depth aliases: accepts `top`/`bottom` OR `upper`/`lower` (standardized internally)
 - Properties are auto-detected numeric fields (no explicit schema needed)
-- Horizons must be **sequential** (no gaps, no overlaps)
+- Horizons must not overlap (overlaps give NaN); gaps are allowed and interpolated
 
 ### Entry Point Patterns
 
@@ -116,7 +116,7 @@ result = mpspline_one(profile, output_type='wide', mode='dcm')
 **Single profile with wide format (input intervals)**:
 ```python
 result = mpspline_one(profile, output_type='wide', mode='icm')
-# {'cokey': 1234, 'clay_0_20': 28.0, 'clay_20_50': 35.2, ...}
+# {'cokey': 1234, 'clay_0_20': 24.6, 'clay_20_50': 35.1, ...}
 ```
 
 **Bulk profiles with long format (default, returns DataFrame)**:
@@ -153,7 +153,7 @@ result = mpspline(profile, target_depths=[(0, 10), (10, 30), (30, 50)])
 
 **Parallel processing**:
 ```python
-df = mpspline(profiles_list, parallel=True, batch_size=500)  # Use multiprocessing
+df = mpspline(profiles_list, parallel=True)  # Use multiprocessing
 ```
 
 ### Validation & Error Handling
@@ -171,11 +171,11 @@ df = mpspline(profiles_list, parallel=True, batch_size=500)  # Use multiprocessi
   ```
 
 **Common validation errors**:
-- Gaps in depth coverage (e.g., 0-20, then 30-50)
-- Overlapping horizons
+- Fewer than 2 horizons
 - Inverted depths (`upper > lower`)
 - Missing required fields (`upper`, `lower`)
-- Non-sequential horizons
+
+Gaps and overlaps only log warnings, even with `strict=True`.
 
 ### Algorithm Caching
 
@@ -240,8 +240,7 @@ class TestModes:
 
 ### Optimizing Algorithm Performance
 - **First check**: Algorithm matrix caching in [algorithm.py](algorithm.py#L42). Is cache effective?
-- **Profile parallelization**: Tweak `batch_size` in [spline.py](spline.py#L400)
-- **Memory**: Large batches benefit from small `batch_size`; CPU-bound tasks benefit from larger sizes
+- **Profile parallelization**: `parallel=True` with `n_workers`; see `_process_parallel()` in [spline.py](spline.py)
 
 ### Adding Validation Rules
 - Extend `validate_horizon_sequence()` in [validation.py](validation.py#L50)

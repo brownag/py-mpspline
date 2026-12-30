@@ -22,7 +22,7 @@ result = mpspline({
         {'hzname': 'B', 'upper': 20, 'lower': 50, 'clay': 35.2},
     ]
 }, output_type='wide')
-print(result)  # {'clay_0_5': 21.4, 'clay_5_15': 27.8, ...}
+print(result)  # {'clay_0_5': 22.6, 'clay_5_15': 24.1, ...}
 ```
 
 ## Usage
@@ -124,8 +124,11 @@ Output:
 | `vlow` | float | 0.0 | Minimum constraint for values |
 | `vhigh` | float | 1000.0 | Maximum constraint for values |
 | `parallel` | bool | False | Use multiprocessing for multiple profiles |
-| `batch_size` | int | 100 | Profiles per batch |
+| `n_workers` | int | None | Number of worker processes (None = CPU count) |
+| `batch_size` | int | 100 | Currently has no effect |
 | `strict` | bool | False | Raise exceptions on validation errors (False = skip) |
+| `output_type` | str | `'long'` | `'long'` (one row per property and depth) or `'wide'` (one column per depth) |
+| `mode` | str | `'dcm'` | `'dcm'` (`target_depths`), `'1cm'` (every 1 cm), or `'icm'` (original horizons) |
 
 ### Horizon Input Format
 
@@ -159,8 +162,8 @@ result = mpspline(profile, lam=1.0)
 # Constrain values to realistic ranges
 result = mpspline(profile, var_name=['clay'], vlow=0, vhigh=100)
 
-# Parallel processing for many profiles
-df = mpspline(profiles, parallel=True, batch_size=500)
+# Parallel processing for many profiles (row order may differ from input)
+df = mpspline(profiles, parallel=True)
 
 # Only process specific properties
 df = mpspline(profiles, var_name=['clay', 'sand'])
@@ -175,7 +178,7 @@ except ValueError as e:
 
 ## Troubleshooting
 
-**Horizons not ordered by depth**: Horizons must be sequential with no gaps or overlaps.
+**All results are NaN**: Horizons must not overlap. Gaps are allowed and are interpolated.
 ```python
 # Wrong
 {'upper': 0, 'lower': 30}, {'upper': 20, 'lower': 50}
@@ -191,7 +194,7 @@ result = mpspline(profile, vlow=0, vhigh=100)
 
 **Processing is slow**: Enable parallel processing:
 ```python
-df = mpspline(profiles, parallel=True, batch_size=500)
+df = mpspline(profiles, parallel=True)
 ```
 
 ## How it works

@@ -162,9 +162,9 @@ All public functions and classes should have docstrings using NumPy/Google style
 
 ```python
 def mpspline(
-    obj: Union[Dict, List[Dict]],
-    var_name: Union[str, List[str]] = None,
-) -> Union[Dict, pd.DataFrame]:
+    obj: dict | list[dict],
+    var_name: str | list[str] | None = None,
+) -> dict | list[dict] | pd.DataFrame:
     """
     Harmonize soil horizons to standard depths using mass-preserving splines.
 
@@ -181,8 +181,9 @@ def mpspline(
 
     Returns
     -------
-    dict or DataFrame
-        Single dict for single profile, DataFrame for multiple profiles.
+    dict, list of dict, or DataFrame
+        For a single profile, a list of records (long) or a dict (wide).
+        For multiple profiles, a DataFrame.
 
     Examples
     --------
@@ -211,8 +212,8 @@ Write tests that:
 Example:
 ```python
 def test_mpspline_single_profile_returns_dict(miami_soil):
-    """Test that mpspline() returns dict for single profile input."""
-    result = mpspline(miami_soil, var_name=['clay'])
+    """Test that wide output for a single profile is a dict."""
+    result = mpspline(miami_soil, var_name=['clay'], output_type='wide')
     assert isinstance(result, dict)
     assert 'clay_0_5' in result
 ```

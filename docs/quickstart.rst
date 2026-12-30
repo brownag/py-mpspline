@@ -19,17 +19,19 @@ Import and use mpspline in just a few lines:
     }
 
     # Harmonize to standard depths
-    result = mpspline(profile, var_name=['clay'])
+    result = mpspline(profile, var_name=['clay'], output_type='wide')
 
     # Access harmonized values
     print(result['clay_0_5'])    # Clay % at 0-5 cm
     print(result['clay_5_15'])   # Clay % at 5-15 cm
     print(result['clay_15_30'])  # Clay % at 15-30 cm
 
+The default, ``output_type='long'``, returns one record per property and depth instead of one column per depth. See :doc:`parameters`.
+
 Single Profile Processing
 --------------------------
 
-Process a single profile and get a dictionary with harmonized values:
+Process a single profile and get a dictionary with harmonized values by setting ``output_type='wide'``:
 
 .. code-block:: python
 
@@ -59,7 +61,7 @@ Process a single profile and get a dictionary with harmonized values:
     }
 
     # Harmonize clay, sand, silt to GlobalSoilMap depths
-    result = mpspline(component, var_name=['clay', 'sand', 'silt'])
+    result = mpspline(component, var_name=['clay', 'sand', 'silt'], output_type='wide')
 
     # Result includes original metadata + harmonized values
     print(result['cokey'])          # 12345 (preserved)
@@ -75,7 +77,6 @@ Process multiple profiles efficiently:
 .. code-block:: python
 
     from mpspline import mpspline
-    import pandas as pd
 
     profiles = [
         {
@@ -95,12 +96,12 @@ Process multiple profiles efficiently:
     ]
 
     # Returns a pandas DataFrame
-    df = mpspline(profiles, var_name=['clay'])
+    df = mpspline(profiles, var_name=['clay'], output_type='wide')
 
     print(df)
     #    cokey  clay_0_5  clay_5_15  clay_15_30  ...
-    # 0      1     20.50      20.75       24.50  ...
-    # 1      2     22.00      21.50       26.50  ...
+    # 0      1     18.25      19.61       25.06  ...
+    # 1      2     20.64      22.64       29.19  ...
 
 Default Depth Intervals
 -----------------------
@@ -121,9 +122,9 @@ Horizon Input Format
 
 Each horizon should contain:
 
-- **Top depth** (required): Can be named `upper`, `top`, `start`, `depth_min`, or `hzdept_r`
-- **Bottom depth** (required): Can be named `lower`, `bottom`, `end`, `depth_max`, or `hzdepb_r`
-- **Horizon name** (optional): Can be named `hzname`, `name`, or `label`
+- **Top depth** (required): Must be named ``upper`` or ``top``
+- **Bottom depth** (required): Must be named ``lower`` or ``bottom``
+- **Horizon name** (optional): Can be named ``hzname``, ``name``, or ``label``
 - **Properties** (required): Any numeric fields to harmonize (clay, sand, silt, etc.)
 
 Example:
@@ -145,5 +146,5 @@ Next Steps
 - **Parameters**: Learn about tuning lambda, constraints, and more - see :doc:`parameters`
 - **Performance**: Speed up large processing jobs - see :doc:`performance`
 - **Troubleshooting**: Common issues and solutions - see :doc:`troubleshooting`
-- **Examples**: More detailed examples in the `examples/` directory
+- **Examples**: More detailed examples in the ``examples/`` directory
 - **API Reference**: Full function documentation - see :doc:`api`

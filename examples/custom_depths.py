@@ -28,7 +28,7 @@ print("-" * 70)
 default_depths = [(0, 5), (5, 15), (15, 30), (30, 60), (60, 100), (100, 200)]
 print(f"Depths: {default_depths}")
 
-result_default = mpspline(profile, var_name=['clay'])
+result_default = mpspline(profile, var_name=['clay'], output_type='wide')
 print("\nHarmonized Clay (%):")
 for depth in default_depths:
     top, bottom = depth
@@ -46,7 +46,8 @@ print(f"Depths: {shallow_depths}")
 result_shallow = mpspline(
     profile,
     var_name=['clay'],
-    target_depths=shallow_depths
+    target_depths=shallow_depths,
+    output_type='wide'
 )
 print("\nHarmonized Clay (%):")
 for depth in shallow_depths:
@@ -65,7 +66,8 @@ print(f"Depths: {deep_depths}")
 result_deep = mpspline(
     profile,
     var_name=['clay'],
-    target_depths=deep_depths
+    target_depths=deep_depths,
+    output_type='wide'
 )
 print("\nHarmonized Clay (%):")
 for depth in deep_depths:
@@ -85,7 +87,8 @@ print("(O/A interface, A-horizon, B-horizon, C-horizon)")
 result_pedogenic = mpspline(
     profile,
     var_name=['clay'],
-    target_depths=pedogenic_depths
+    target_depths=pedogenic_depths,
+    output_type='wide'
 )
 print("\nHarmonized Clay (%):")
 for depth, label in zip(pedogenic_depths,
@@ -96,5 +99,5 @@ for depth, label in zip(pedogenic_depths,
         print(f"  {label}-horizon ({top:>3}-{bottom:<3} cm): {result_pedogenic[key]:>6.2f}%")
 
 print("\n" + "=" * 70)
-print("✓ Custom depth examples complete!")
+print("Custom depth examples complete!")
 print("=" * 70)

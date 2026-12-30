@@ -45,14 +45,14 @@ print("=" * 70)
 print("Batch Processing Example")
 print("=" * 70)
 print(f"\nProcessing {len(profiles)} soil profiles...")
-print("Using: mpspline(profiles, var_name=['clay', 'silt'], parallel=False)\n")
+print("Using: mpspline(profiles, var_name=['clay', 'silt'], output_type='wide')\n")
 
 # Process all profiles at once (returns pandas DataFrame)
 df = mpspline(
     profiles,
     var_name=['clay', 'silt'],
     parallel=False,  # Set to True for parallel processing with multiple CPU cores
-    batch_size=10,
+    output_type='wide',  # One row per profile, one column per property and depth
 )
 
 print("Results DataFrame (first 8 columns):")
@@ -70,7 +70,7 @@ clay_cols = [col for col in df.columns if col.startswith('clay_')]
 print(df[clay_cols].describe().round(2))
 
 print("\n" + "=" * 70)
-print("✓ Batch processing complete!")
+print("Batch processing complete!")
 print("=" * 70)
 
 # Optional: Try parallel processing (uncomment to enable)
@@ -80,6 +80,6 @@ print("=" * 70)
 #     var_name=['clay', 'silt'],
 #     parallel=True,      # Use multiprocessing
 #     n_workers=2,        # Use 2 CPU cores
-#     batch_size=10,
+#     output_type='wide',
 # )
-# print("✓ Parallel processing works! Same results as sequential.")
+# print("Parallel processing works! Row order may differ from sequential.")

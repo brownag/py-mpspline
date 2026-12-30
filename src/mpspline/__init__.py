@@ -24,9 +24,9 @@ Basic Usage:
     ...         {'hzname': 'Bt', 'upper': 20, 'lower': 50, 'clay': 35.2},
     ...     ]
     ... }
-    >>> result = mpspline(component)
-    >>> print(result['clay_0_5'])
-    21.4
+    >>> result = mpspline(component, output_type='wide')
+    >>> print(round(result['clay_0_5'], 1))
+    22.6
 """
 
 from .__version__ import __version__

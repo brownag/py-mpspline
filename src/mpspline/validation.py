@@ -58,7 +58,7 @@ def validate_horizon_sequence(
 
     - Minimum number of horizons present
     - Required fields present in each horizon
-    - Sequential/continuous depths (no gaps or major overlaps)
+    - Sequential/continuous depths (gaps and overlaps give warnings)
     - Numeric types and reasonable ranges
     - Depth consistency
 
@@ -69,7 +69,8 @@ def validate_horizon_sequence(
             - upper: Depth to top (cm, int/float)
             - lower: Depth to bottom (cm, int/float)
             - [property names]: Property values (float)
-        strict: If True, be more restrictive about gaps and ranges
+
+        strict: If True, record depths beyond the maximum as errors, not warnings
 
     Returns:
         ValidationResult with is_valid flag and detailed error/warning messages

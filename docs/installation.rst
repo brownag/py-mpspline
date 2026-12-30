@@ -33,12 +33,12 @@ Some optional features require additional packages:
 .. code-block:: bash
 
     # For SoilProfileCollection integration
-    pip install -e ".[spc]"
+    pip install "mpspline[spc]"
 
-    # For documentation building
+    # For documentation building (from a source checkout)
     pip install -e ".[docs]"
 
-    # All extras (dev + spc + docs)
+    # All extras (from a source checkout)
     pip install -e ".[dev,spc,docs]"
 
 System Requirements
@@ -76,7 +76,7 @@ If you encounter dependency version conflicts, try installing in a fresh virtual
 
 **Build errors on Windows**
 
-Make sure you have a C compiler installed. If you see errors like "error: Microsoft Visual C++ 14.0 is required", install the Visual C++ build tools from Microsoft.
+mpspline is pure Python, so build errors come from numpy, pandas, or scipy being compiled from source. Upgrade pip and use a Python version that those packages provide wheels for.
 
 Verifying Installation
 ----------------------

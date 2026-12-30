@@ -42,20 +42,21 @@ A: Install in a clean virtual environment:
 Data Input Issues
 -----------------
 
-**Q: KeyError: 'horizons'**
+**Q: ValueError: component_data must contain 'horizons' key**
 
-A: Your input doesn't have a `'horizons'` key. The correct structure is:
+A: Your input doesn't have a ``'horizons'`` key. In a list with ``strict=False``, such profiles are skipped with a warning instead. The correct structure is:
 
 .. code-block:: python
 
-    # ✗ Wrong - no 'horizons' key
+    # Wrong - no 'horizons' key
     data = {'cokey': 123, 'clay': 25}
 
-    # ✓ Correct - has 'horizons' key
+    # Correct - has 'horizons' key
     data = {
         'cokey': 123,
         'horizons': [
-            {'upper': 0, 'lower': 20, 'clay': 25}
+            {'upper': 0, 'lower': 20, 'clay': 25},
+            {'upper': 20, 'lower': 50, 'clay': 30},
         ]
     }
 
@@ -65,47 +66,50 @@ A: Your horizons don't have recognized depth fields. Use one of these names:
 
 .. code-block:: python
 
-    # These all work:
     {'upper': 0, 'lower': 20}      # Recommended
     {'top': 0, 'bottom': 20}
-    {'start': 0, 'end': 20}
-    {'depth_min': 0, 'depth_max': 20}
-    {'hzdept_r': 0, 'hzdepb_r': 20}  # SSURGO standard
 
-    # This does NOT work:
-    {'depth': 0, 'lower': 20}      # 'depth' not recognized
-
-**Q: ValueError: Horizons must be ordered by depth**
-
-A: Your horizons have gaps, overlaps, or invalid depths. Check that:
+Other names are not recognized. For example, rename SSURGO fields first:
 
 .. code-block:: python
 
-    # ✗ Wrong - overlapping
+    names = {'hzdept_r': 'upper', 'hzdepb_r': 'lower'}
+    horizons = [{names.get(k, k): v for k, v in hz.items()} for hz in horizons]
+
+**Q: ValueError: Invalid horizon sequence**
+
+A: The message lists the cause. Each profile needs at least 2 horizons, and each horizon needs ``lower`` greater than ``upper``:
+
+.. code-block:: python
+
+    # Wrong - inverted
+    {'upper': 20, 'lower': 10}
+
+    # Correct - ordered
+    {'upper': 10, 'lower': 20}
+
+With ``strict=False`` this is logged as a warning instead of raised, and the profile is not harmonized.
+
+Gaps between horizons are allowed: they are logged as a warning and interpolated. Overlaps are logged as a warning and give NaN for every depth:
+
+.. code-block:: python
+
+    # Wrong - overlapping
     {'upper': 0, 'lower': 30}
     {'upper': 20, 'lower': 50}
 
-    # ✓ Correct - sequential
+    # Correct - sequential
     {'upper': 0, 'lower': 20}
     {'upper': 20, 'lower': 50}
 
-    # ✗ Wrong - inverted
-    {'upper': 20, 'lower': 10}
+**Q: TypeError: list indices must be integers or slices, not str**
 
-    # ✓ Correct - ordered
-    {'upper': 10, 'lower': 20}
-
-**Q: TypeError: unhashable type: 'dict'**
-
-A: You may have passed a single profile incorrectly. For a single profile, pass it directly (not in a list):
+A: The default ``output_type='long'`` returns a list of records for a single profile. Use wide output to look up values by name:
 
 .. code-block:: python
 
-    # ✓ Correct - single profile (dict)
-    result = mpspline(profile)
-
-    # ✗ Don't pass single profile in list
-    result = mpspline([profile])  # Returns DataFrame, not dict
+    result = mpspline(profile, output_type='wide')
+    print(result['clay_0_5'])
 
 Output Issues
 -------------
@@ -125,7 +129,10 @@ A: This usually happens when the profile doesn't extend to those depths:
     }
 
     result = mpspline(profile)
-    # Result will have NaN for 100-200cm because profile doesn't go that deep
+    # 100-200cm is NaN because the profile doesn't go that deep.
+    # 60-100cm is the average of the 60-80cm part that is covered.
+
+Overlapping horizons also give NaN for every depth. See the question on invalid horizon sequences above.
 
 Solution: Either extend your profile or use custom depths:
 
@@ -150,10 +157,10 @@ A: You may need to add value constraints:
 
 .. code-block:: python
 
-    # ✗ Without constraints, clay might go above 100%
+    # Without constraints, clay might go above 100%
     result = mpspline(profile)
 
-    # ✓ With constraints
+    # With constraints
     result = mpspline(
         profile,
         var_name=['clay'],
@@ -170,27 +177,19 @@ A: Non-numeric properties are skipped. Check that your properties are numbers:
     horizon = {
         'upper': 0,
         'lower': 20,
-        'clay': 25.0,           # ✓ Numeric - included
-        'texture': 'loam',      # ✗ String - skipped
-        'sand': '40.0',         # ? String number - may or may not work
+        'clay': 25.0,           # Numeric - included
+        'sand': '40.0',         # Numeric string - converted and included
+        'texture': 'loam',      # Other string - skipped
     }
 
-Solution: Convert to numeric or specify in `var_name`:
-
-.. code-block:: python
-
-    # Option 1: Ensure numeric
-    horizon['sand'] = float(horizon['sand'])
-
-    # Option 2: Specify what to process
-    result = mpspline(profile, var_name=['clay', 'sand'])
+Also check that any names passed in ``var_name`` match the horizon keys exactly. Names that are not found are ignored.
 
 Processing Issues
 -----------------
 
 **Q: Processing is very slow**
 
-A: Enable parallel processing and optimize batch size:
+A: Enable parallel processing and limit the properties:
 
 .. code-block:: python
 
@@ -198,26 +197,22 @@ A: Enable parallel processing and optimize batch size:
     df = mpspline(
         profiles,
         parallel=True,      # Use multiple cores
-        batch_size=500,     # Tune batch size
         var_name=['clay'],  # Process only needed properties
     )
 
 **Q: Memory error with large dataset**
 
-A: Reduce batch size or use parallel processing:
+A: Split the input and process it in parts. The ``batch_size`` parameter currently has no effect.
 
 .. code-block:: python
 
-    # Smaller batches = less memory
-    df = mpspline(
-        profiles,
-        batch_size=50,      # Reduce from default 100
-        parallel=False,     # Single process
-    )
+    for i in range(0, len(profiles), 10000):
+        df = mpspline(profiles[i:i + 10000])
+        df.to_csv(f'part_{i}.csv', index=False)
 
 **Q: Parallel processing doesn't work on Windows**
 
-A: Wrap your code in `if __name__ == '__main__':`:
+A: Wrap your code in ``if __name__ == '__main__':``
 
 .. code-block:: python
 
@@ -228,7 +223,7 @@ A: Wrap your code in `if __name__ == '__main__':`:
 
 **Q: Getting errors like "RuntimeError: An attempt has been made..."**
 
-A: This usually means the above issue on Windows. Use the if __name__ pattern.
+A: This usually means the above issue on Windows. Use the ``if __name__ == '__main__':`` pattern.
 
 Validation Errors
 -----------------
@@ -247,7 +242,7 @@ A:
     # Raises exception on first error
     df = mpspline(profiles, strict=True)
 
-Use strict=True when debugging, strict=False for production.
+Use ``strict=True`` when debugging, ``strict=False`` for production. Overlapping horizons are not treated as an error in either mode: they log a warning and give NaN.
 
 **Q: How do I see validation warnings?**
 
@@ -263,9 +258,9 @@ A: Configure Python logging:
 Advanced Issues
 ---------------
 
-**Q: Why are results slightly different between runs?**
+**Q: Why is the row order different between runs?**
 
-A: Due to floating-point arithmetic, tiny differences (~0.001%) are normal.
+A: With ``parallel=True``, profiles are returned as workers finish. The values are the same. Sort by your identifier column if order matters.
 
 **Q: How do I compare results with the R mpspline2?**
 
@@ -281,13 +276,13 @@ Still Having Issues?
 If you've tried the above solutions:
 
 1. Check the full documentation: https://py-mpspline.readthedocs.io
-2. Review the examples in the `examples/` directory
-3. Look at the docstrings: `help(mpspline.mpspline)`
+2. Review the examples in the ``examples/`` directory
+3. Look at the docstrings: ``help(mpspline.mpspline)``
 4. Open an issue on GitHub: https://github.com/brownag/py-mpspline/issues
 
 When reporting an issue, please include:
 
-- Python version: `python --version`
-- mpspline version: `python -c "import mpspline; print(mpspline.__version__)"`
+- Python version: ``python --version``
+- mpspline version: ``python -c "import mpspline; print(mpspline.__version__)"``
 - Minimal code that reproduces the issue
 - Full error message and traceback

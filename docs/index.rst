@@ -42,9 +42,9 @@ Quick Links
 Key Features
 ------------
 
-- **Data-agnostic**: Works with dictionaries, lists, or pandas DataFrames
-- **Flexible input**: Automatically recognizes common horizon depth column names
-- **Mass-preserving**: Maintains average property values across depth intervals
+- **Data-agnostic**: Accepts any numeric property; no fixed schema
+- **Flexible input**: Accepts ``upper``/``lower`` or ``top``/``bottom`` depth names
+- **Mass-preserving**: Keeps horizon averages, up to the chosen amount of smoothing
 - **Bulk processing**: Efficiently handle hundreds or thousands of profiles
 - **Parallel processing**: Optional multiprocessing for large datasets
 - **Customizable**: Adjust smoothing parameters, depth intervals, and constraints
@@ -65,7 +65,7 @@ Basic Usage
         ]
     })
 
-    print(result)  # Returns harmonized values at standard depths
+    print(result)  # List of records, one per property and standard depth
 
 References
 ----------

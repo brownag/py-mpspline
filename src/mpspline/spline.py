@@ -420,13 +420,15 @@ def mpspline(
 
             - 'long': DataFrame rows (one per depth interval per property)
             - 'wide': DataFrame columns (flattened, all modes supported)
-        mode: Output depth intervals
-            - 'dcm' (default): Standard GlobalSoilMap depths
+        mode: Output depth intervals.
+
+            - 'dcm' (default): The intervals in target_depths
             - '1cm': Every 1cm (note: wide format creates many columns)
             - 'icm': Input component horizons (original depth intervals)
 
     Returns:
-        Dict or DataFrame of harmonized data.
+        For a single component, a list of record dicts ('long') or a dict
+        ('wide'). For a list of components, a DataFrame.
     """
     if target_depths is None:
         target_depths = GLOBALSM_DEPTHS

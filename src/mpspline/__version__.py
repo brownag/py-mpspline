@@ -1,6 +1,6 @@
 """Version information for mpspline package."""
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __author__ = "Andrew Brown"
 __email__ = "andrew.g.brown@gmail.edu"
 __license__ = "GPL-3.0-or-later"

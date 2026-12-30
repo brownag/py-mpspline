@@ -18,7 +18,7 @@ Given soil horizon data at varying depths, the algorithm:
 1. Fits a smooth function through the data
 2. Generates 1cm predictions across the profile depth
 3. Averages predictions to standardized depth intervals
-4. **Preserves mass**: Average values at standard depths equal the original data
+4. **Preserves mass**: The spline's average over each original horizon equals that horizon's fitted value, which approaches the measured value as ``lam`` approaches 0
 
 Why It Matters
 ~~~~~~~~~~~~~~
@@ -28,22 +28,22 @@ Soil data is usually collected at irregular depths (horizons):
 .. code-block:: text
 
     Depth (cm)    Clay (%)
-    0-20          24.5      ← Ap horizon
-    20-50         35.2      ← Bt horizon
-    50-80         32.0      ← BC horizon
+    0-20          24.5      (Ap horizon)
+    20-50         35.2      (Bt horizon)
+    50-80         32.0      (BC horizon)
 
-But analysis often requires standardized depths:
+But analysis often requires standardized depths. With the default ``lam=0.1``, this profile gives:
 
 .. code-block:: text
 
     Depth (cm)    Clay (%)
-    0-5           21.4      ← Interpolated
-    5-15          24.1      ← Interpolated
-    15-30         29.8      ← Interpolated
-    30-60         34.9      ← Interpolated
-    60-100        31.2      ← Interpolated
+    0-5           22.5
+    5-15          24.1
+    15-30         30.6
+    30-60         35.4
+    60-100        31.3      (average of 60-80 cm, where the profile ends)
 
-The spline algorithm ensures these new estimates have the same **average** value as the original horizons.
+Values within a horizon vary with depth, but their average over that horizon stays close to the measured value. How close depends on ``lam``.
 
 How It Works
 ~~~~~~~~~~~~
@@ -54,24 +54,28 @@ The algorithm has three main steps:
 
 - Fit a continuous function using quadratic spline pieces
 - Each piece defined by parameters at control points
-- Smoothing parameter (lambda) controls how tightly the spline fits
+- Smoothing parameter (lambda) controls how far fitted values may depart from the measurements
 
 **Step 2: Generate Predictions**
 
 - Use the fitted spline to predict values at 1cm intervals
 - Creates a continuous depth function from discrete horizons
-- Ensures mass is preserved across depth intervals
 
 **Step 3: Aggregate to Standard Depths**
 
 - Average predictions within each target depth interval
 - Output harmonized values at standardized depths
-- Result: Values that represent the horizon averages
 
 Implementation Details
 ----------------------
 
-The roughness penalty matrix :math:`\mathbf{R}` is constructed with diagonal elements:
+The fitted horizon averages :math:`\bar{\mathbf{s}}` are found from the measured values :math:`\mathbf{y}` by solving:
+
+.. math::
+
+    \left(\mathbf{I} + 6 n \lambda \mathbf{Q}^T \mathbf{R}^{-1} \mathbf{Q}\right) \bar{\mathbf{s}} = \mathbf{y}
+
+Where :math:`n` is the number of horizons and :math:`\mathbf{Q}` takes differences between adjacent horizons. This is the same system solved by ``mpspline2``. The matrix :math:`\mathbf{R}` has diagonal elements:
 
 .. math::
 
@@ -84,21 +88,15 @@ Key Properties
 
 **Mass Preservation**
 
-The algorithm ensures:
+For each original horizon :math:`i`, the average of the spline :math:`f` equals the fitted value :math:`\bar{s}_i`:
 
 .. math::
 
-    \frac{\sum_{d_{top}}^{d_{bottom}} f(d)}{d_{bottom} - d_{top}} = \text{original average}
+    \frac{1}{d_{bottom} - d_{top}} \int_{d_{top}}^{d_{bottom}} f(x)\,dx = \bar{s}_i
 
-In plain English: The average of the spline function across the original horizon depth equals the original value.
+With ``lam=0``, :math:`\bar{s}_i` is exactly the measured value. With ``lam > 0`` it moves away from the measured value, and the difference grows with ``lam``. The ``rmse`` returned by ``spline_one()`` summarizes that difference. Use ``mode='icm'`` to see the fitted values themselves.
 
-**Smoothing Parameter (Lambda)**
-
-Controls the trade-off between smoothness and fit:
-
-- **Small lambda** (0.001-0.01): Very smooth predictions
-- **Default lambda** (0.1): Balanced smoothness and fit
-- **Large lambda** (1.0-10.0): Closer fit to original data
+Two details can shift averages slightly: the 1cm predictions are evaluated at the top of each centimeter, and clipping to ``vlow``/``vhigh`` changes any value outside those limits.
 
 **Continuity**
 
@@ -111,26 +109,38 @@ The function is:
 Parameters That Matter
 ----------------------
 
+.. _lambda:
+
 **lambda (lam)**
 
-Smoothing parameter (default: 0.1)
+Smoothing parameter (default: 0.1). It is the weight on the roughness penalty, so **larger values give a smoother curve** and smaller values follow the data more closely:
 
-Controls the trade-off between:
+- **Small lambda** (0.01): Little smoothing. Fitted horizon averages nearly equal the measured values.
+- **Default lambda** (0.1): Light smoothing.
+- **Large lambda** (1.0 and above): Strong smoothing. Differences between horizons shrink, and for very large values every depth approaches the mean of the horizon values.
 
-- **Smoothness**: Smaller lambda = smoother curve
-- **Fidelity**: Larger lambda = follows data more closely
+The meaning and scale are the same as ``lam`` in the R package ``mpspline2``.
+
+For the three-horizon profile above, the fitted horizon averages are:
+
+.. code-block:: text
+
+    Horizon   Measured   lam=0.01   lam=0.1   lam=1.0   lam=10
+    0-20      24.50      24.52      24.71     25.96     28.73
+    20-50     35.20      35.17      34.89     33.26     31.09
+    50-80     32.00      32.01      32.09     32.48     31.88
 
 Example:
 
 .. code-block:: python
 
-    # Smooth curve for noisy data
+    # Follow the data closely
     result = mpspline(profile, lam=0.01)
 
-    # Balanced (default)
+    # Default
     result = mpspline(profile, lam=0.1)
 
-    # Follows data closely
+    # Smoother curve for noisy data
     result = mpspline(profile, lam=1.0)
 
 **vlow and vhigh**
@@ -144,7 +154,7 @@ Ensures predictions stay within realistic ranges:
     # Clay: 0-100%
     result = mpspline(profile, var_name=['clay'], vlow=0, vhigh=100)
 
-    # Bulk density: 1-2 g/cm³
+    # Bulk density: 1-2 g/cm3
     result = mpspline(
         profile,
         var_name=['bdensity'],
@@ -155,7 +165,7 @@ Ensures predictions stay within realistic ranges:
 Strengths
 ---------
 
-1. **Mass preservation**: Maintains original horizon averages
+1. **Mass preservation**: Horizon averages are kept, up to the smoothing set by ``lam``
 2. **Smooth predictions**: No artificial discontinuities
 3. **Flexibility**: Works with any horizon configuration
 4. **Robustness**: Handles variable number of horizons
@@ -172,26 +182,21 @@ Limitations
 When to Use Different Lambda Values
 ------------------------------------
 
-**Use lambda = 0.01 (smooth):**
+**Use lambda = 0.01 (follow the data):**
 
-- Noisy field measurements
-- Estimate is uncertain
-- Want conservative, smooth predictions
-- Variability between horizons seems excessive
+- Measurements are accurate and precise
+- Fitted horizon averages should stay close to observed values
 
 **Use lambda = 0.1 (default):**
 
 - Normal soil profile data
-- Good data quality
-- Want balanced fit
 - When in doubt, use this
 
-**Use lambda = 1.0 (fit close to data):**
+**Use lambda = 1.0 (smooth):**
 
-- Very accurate laboratory measurements
-- High precision data
-- Want predictions close to observed values
-- Large number of horizons with clear trends
+- Noisy or uncertain measurements
+- Variability between horizons seems excessive
+- Real contrasts between horizons may be reduced
 
 Algorithm Diagram
 -----------------
@@ -201,15 +206,15 @@ Simplified flow:
 .. code-block:: text
 
     Input Horizons
-         ↓
+         |
     Estimate Spline Parameters (using lambda)
-         ↓
+         |
     Generate Predictions at 1cm intervals
-         ↓
+         |
     Apply Constraints (vlow, vhigh)
-         ↓
+         |
     Aggregate to Standard Depths
-         ↓
+         |
     Output Harmonized Values
 
 Example Walkthrough
@@ -226,12 +231,13 @@ Given this profile:
 
 **Step 1**: Fit spline function
 
-The algorithm finds parameters that:
+The algorithm finds one quadratic per horizon such that:
 
-- Pass through (0, 24.5) and (20, 24.5) boundary
-- Pass through (20, 35.2) and (50, 35.2) boundary
-- Smooth transition between horizons
-- Controlled by lambda parameter
+- The average over 0-20 cm is 24.6 (measured: 24.5)
+- The average over 20-50 cm is 35.1 (measured: 35.2)
+- The curve and its slope are continuous at 20 cm
+
+The small differences from the measured values come from the default ``lam=0.1``.
 
 **Step 2**: Generate 1cm predictions
 
@@ -239,14 +245,14 @@ Spline function evaluated at every 1cm:
 
 .. code-block:: text
 
-    Depth  | Prediction
-    -------|----------
-    0-1cm  | 24.1%
-    1-2cm  | 24.2%
+    Depth   | Prediction
+    --------|-----------
+    0 cm    | 22.5%
+    1 cm    | 22.6%
     ...
-    20-21cm| 28.5%
+    20 cm   | 28.8%
     ...
-    50cm   | 35.2%
+    49 cm   | 38.2%
 
 **Step 3**: Aggregate to standard depths
 
@@ -255,17 +261,17 @@ Average predictions within intervals:
 .. code-block:: text
 
     Interval    | Average of Predictions
-    ------------|---------------------
-    0-5cm       | (24.1+24.2+...)/5 = 24.3%
-    5-15cm      | (average of 5-15)  = 24.5%
-    15-30cm     | (average of 15-30) = 28.9%
-    30-60cm     | (average of 30-60) = 35.0%
-
-Result: Harmonized values that preserve original horizon averages!
+    ------------|-----------------------
+    0-5cm       | 22.6%
+    5-15cm      | 24.1%
+    15-30cm     | 29.9%
+    30-60cm     | 36.7% (average of 30-50 cm, where the profile ends)
+    60-100cm    | NaN (below the profile)
+    100-200cm   | NaN (below the profile)
 
 Further Reading
 ---------------
 
-- Bishop et al. (1999): Original algorithm paper https://doi.org/10.1016/S0016-7061(99)00003-8
-- Malone et al. (2009): Application to soil carbon mapping https://doi.org/10.1016/j.geoderma.2009.10.007
-- mpspline2 R package: Reference implementation https://github.com/obrl-soil/mpspline2
+- Bishop et al. (1999): Original algorithm paper, https://doi.org/10.1016/S0016-7061(99)00003-8
+- Malone et al. (2009): Application to soil carbon mapping, https://doi.org/10.1016/j.geoderma.2009.10.007
+- mpspline2 R package: Reference implementation, https://github.com/obrl-soil/mpspline2

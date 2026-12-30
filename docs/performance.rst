@@ -103,13 +103,7 @@ Multiply memory usage by number of workers + 20% overhead.
 Smoothing Parameter Impact
 ---------------------------
 
-The `lam` parameter doesn't significantly affect computation time but affects iteration:
-
-- **Default (lam=0.1)**: Balanced fit, ~1-5 iterations
-- **High smoothing (lam=0.01)**: May need more iterations, but still fast
-- **Low smoothing (lam=1.0)**: May converge faster
-
-In practice, the difference is negligible for performance.
+The ``lam`` parameter does not affect computation time. The spline is found by solving one linear system per profile and property, with no iteration. Choose ``lam`` based on data quality; see :doc:`parameters`.
 
 Benchmarks
 ----------

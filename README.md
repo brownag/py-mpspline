@@ -120,7 +120,7 @@ Output:
 | `obj` | dict or list | Required | Profile(s) with a `'horizons'` key |
 | `var_name` | str or list | None | Properties to harmonize (all numeric if None) |
 | `target_depths` | list | GlobalSoilMap | Depth intervals as `(top, bottom)`. Default: `[(0,5), (5,15), (15,30), (30,60), (60,100), (100,200)]` |
-| `lam` | float | 0.1 | Smoothing parameter (0.01=smooth, 1.0=fit data closely) |
+| `lam` | float | 0.1 | Smoothing parameter. Larger is smoother (0.01=fit data closely, 1.0=smooth) |
 | `vlow` | float | 0.0 | Minimum constraint for values |
 | `vhigh` | float | 1000.0 | Maximum constraint for values |
 | `parallel` | bool | False | Use multiprocessing for multiple profiles |
@@ -153,8 +153,8 @@ Example:
 # Custom depth intervals
 result = mpspline(profile, target_depths=[(0, 10), (10, 30), (30, 60)])
 
-# Adjust smoothing (0.01=smooth, 1.0=closer to data)
-result = mpspline(profile, lam=0.01)
+# Adjust smoothing (larger lam = smoother; 0.01=closer to data, 1.0=smooth)
+result = mpspline(profile, lam=1.0)
 
 # Constrain values to realistic ranges
 result = mpspline(profile, var_name=['clay'], vlow=0, vhigh=100)
@@ -196,7 +196,7 @@ df = mpspline(profiles, parallel=True, batch_size=500)
 
 ## How it works
 
-The algorithm fits a mass-preserving equal-area quadratic spline to horizon data. This converts discrete observations at varying depths to standard depth intervals while preserving the average value across each depth range.
+The algorithm fits a mass-preserving equal-area quadratic spline to horizon data. This converts discrete observations at varying depths to standard depth intervals while preserving the average value of each horizon, up to the amount of smoothing set by `lam`.
 
 See the [algorithm documentation](https://py-mpspline.readthedocs.io/en/latest/algorithm.html) for details.
 

@@ -231,8 +231,10 @@ def mpspline_one(
         component_data: Component dict with 'horizons' list.
         var_name: Property name(s) to spline. Default: all numeric properties.
         target_depths: (top, bottom) tuples in cm. Default: GlobalSoilMap.
-        lam: Smoothing parameter (0.1 default).
-        vlow, vhigh: Min/max prediction constraints.
+        lam: Smoothing parameter (default 0.1). Larger values give a smoother
+            curve; smaller values follow the data more closely.
+        vlow: Minimum constraint on predictions.
+        vhigh: Maximum constraint on predictions.
         strict: Raise on validation errors (vs skip with warning).
         output_type: 'long' (list of dicts) or 'wide' (dict with columns).
         mode: 'dcm' (standard), '1cm' (every 1cm), 'icm' (input intervals).
@@ -405,10 +407,13 @@ def mpspline(
         obj: Single component dict or list of component dicts.
         var_name: Property name(s) to spline. Default: all numeric properties.
         target_depths: (top, bottom) tuples. Default: GlobalSoilMap.
-        lam: Smoothing parameter (default 0.1).
-        vlow, vhigh: Prediction constraints.
-        batch_size: Process in batches (memory optimization).
-        parallel: Use multiprocessing for bulk processing.
+        lam: Smoothing parameter (default 0.1). Larger values give a smoother
+            curve; smaller values follow the data more closely.
+        vlow: Minimum constraint on predictions.
+        vhigh: Maximum constraint on predictions.
+        batch_size: Accepted but currently has no effect.
+        parallel: Use multiprocessing for bulk processing. Output order may
+            differ from input order.
         n_workers: Number of worker processes. Default: CPU count.
         strict: If True, raise on errors; else skip problematic components.
         output_type: 'long' (default) or 'wide'.

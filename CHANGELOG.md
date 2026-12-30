@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- Corrected the description of `lam`, which was reversed: larger values give a smoother curve and smaller values follow the data more closely. The code is unchanged and matches mpspline2
 - Fixed lists that rendered as a single paragraph, and API reference entries that failed to render
 - Fixed links to the GitHub repository
 

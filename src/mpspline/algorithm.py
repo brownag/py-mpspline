@@ -136,7 +136,8 @@ def _estimate_spline_parameters(
         depths_top: Array of upper boundaries for measured intervals (cm)
         depths_bottom: Array of lower boundaries for measured intervals (cm)
         values: Array of measured values for each interval
-        lam: Smoothing parameter (default 0.1)
+        lam: Smoothing parameter (default 0.1). Larger values give a smoother
+            curve; smaller values follow the data more closely.
 
     Returns:
         Dictionary with keys:
@@ -437,7 +438,8 @@ def spline_one(
     Args:
         df: DataFrame with horizon data
         var_name: Column name of variable to spline
-        lam: Smoothing parameter (default 0.1)
+        lam: Smoothing parameter (default 0.1). Larger values give a smoother
+            curve; smaller values follow the data more closely.
         depth_col_top: Column name for upper depth boundaries
         depth_col_bottom: Column name for lower depth boundaries
         target_depths: List of (top, bottom) tuples for output intervals
@@ -529,7 +531,8 @@ def spline_multiple(
     Args:
         df: DataFrame with horizon data for one or more sites
         var_name: Column name(s) of variable(s) to spline
-        lam: Smoothing parameter (default 0.1)
+        lam: Smoothing parameter (default 0.1). Larger values give a smoother
+            curve; smaller values follow the data more closely.
         sid_col: Column name for site/profile identifier
         depth_col_top: Column name for upper depth boundaries
         depth_col_bottom: Column name for lower depth boundaries

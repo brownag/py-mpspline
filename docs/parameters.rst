@@ -63,20 +63,22 @@ Parameters
 **lam** : float
     Smoothing parameter (default: 0.1)
 
-    Controls how closely the spline fits the original data:
+    Larger values give a smoother curve; smaller values follow the data more closely:
 
-    - **0.01** (high smoothing): Smooth predictions, tolerates noisy data
-    - **0.1** (medium smoothing, default): Balanced fit between smoothness and data fit
-    - **1.0** (low smoothing): Closer to original data points
+    - **0.01** (low smoothing): Fitted horizon averages nearly equal the measured values
+    - **0.1** (default): Light smoothing
+    - **1.0** (high smoothing): Smoother predictions, reduced contrast between horizons
+
+    Same meaning and scale as ``lam`` in the R package ``mpspline2``. See :ref:`the algorithm page <lambda>` for a worked comparison.
 
     Try different values based on your data quality. Example:
 
     .. code-block:: python
 
-        # For noisy data
+        # For accurate data
         result = mpspline(profile, lam=0.01)
 
-        # For accurate data
+        # For noisy data
         result = mpspline(profile, lam=1.0)
 
 **vlow** : float

@@ -269,15 +269,11 @@ A: Due to floating-point arithmetic, tiny differences (~0.001%) are normal.
 
 **Q: How do I compare results with the R mpspline2?**
 
-A: Results should be nearly identical (within 0.01%). Small differences are due to:
-
-- Python vs R numerical differences
-- Different random seeds if parallel
-- Rounding differences in display
+A: Use the same ``lam``, ``vlow``, ``vhigh`` and depths. The two packages solve the same equations, so interval estimates and RMSE should agree to floating-point precision. The 1cm output differs in length: ``mpspline2`` pads it with missing values down to the deepest output depth, while mpspline stops just below the profile.
 
 **Q: What's the meaning of the 'lam' parameter?**
 
-A: It's the smoothing parameter in the spline algorithm. See :doc:`parameters` for details.
+A: It's the smoothing parameter in the spline algorithm. Larger values give a smoother curve; smaller values follow the data more closely. This matches the R package ``mpspline2``. See :doc:`parameters` for details.
 
 Still Having Issues?
 --------------------

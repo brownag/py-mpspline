@@ -19,8 +19,8 @@ To install from source for development:
 
 .. code-block:: bash
 
-    git clone https://github.com/brownag/mpspline.git
-    cd mpspline
+    git clone https://github.com/brownag/py-mpspline.git
+    cd py-mpspline
     pip install -e ".[dev]"
 
 This installs the package in editable mode with development dependencies (pytest, ruff, mypy, etc.).

@@ -198,7 +198,7 @@ df = mpspline(profiles, parallel=True, batch_size=500)
 
 The algorithm fits a mass-preserving equal-area quadratic spline to horizon data. This converts discrete observations at varying depths to standard depth intervals while preserving the average value across each depth range.
 
-See the [algorithm documentation](https://py-mpspline.readthedocs.io/algorithm.html) for details.
+See the [algorithm documentation](https://py-mpspline.readthedocs.io/en/latest/algorithm.html) for details.
 
 ## References
 

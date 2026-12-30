@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- Fixed links to the GitHub repository
+
 ### Fixed
 
 - `mpspline.__version__` now matches the released package version
@@ -97,4 +101,4 @@ This release introduces flexible output formats and modes, allowing users to cho
 - Malone, B.P., McBratney, A.B., & Minasny, B. (2009). Mapping continuous depth functions of soil carbon storage and available water capacity. *Geoderma*, 154(3-4), 138-152. https://doi.org/10.1016/j.geoderma.2009.10.007
 - O'Brien, L. (2025). mpspline2: Mass-Preserving Spline Functions for Soil Data. R package version 0.1.9. https://github.com/obrl-soil/mpspline2
 
-[0.1.0]: https://github.com/brownag/mpspline/releases/tag/v0.1.0
+[0.1.0]: https://github.com/brownag/py-mpspline/releases/tag/0.1.0

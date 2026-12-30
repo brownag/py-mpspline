@@ -35,9 +35,9 @@ Mass-preserving equal-area quadratic splines for harmonizing soil component prof
 Quick Links
 -----------
 
-- `GitHub Repository <https://github.com/brownag/mpspline>`_
-- `Bug Tracker <https://github.com/brownag/mpspline/issues>`_
-- `Read the README <https://github.com/brownag/mpspline/blob/main/README.md>`_
+- `GitHub Repository <https://github.com/brownag/py-mpspline>`_
+- `Bug Tracker <https://github.com/brownag/py-mpspline/issues>`_
+- `Read the README <https://github.com/brownag/py-mpspline/blob/main/README.md>`_
 
 Key Features
 ------------
@@ -77,4 +77,4 @@ Malone, B.P., McBratney, A.B., & Minasny, B. (2009). Mapping continuous depth fu
 License
 -------
 
-GPL 3.0 - See `LICENSE <https://github.com/brownag/mpspline/blob/main/LICENSE>`_ for details.
+GPL 3.0 - See `LICENSE <https://github.com/brownag/py-mpspline/blob/main/LICENSE>`_ for details.

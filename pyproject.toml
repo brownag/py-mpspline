@@ -67,10 +67,10 @@ docs = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/brownag/mpspline"
-Repository = "https://github.com/brownag/mpspline"
+Homepage = "https://github.com/brownag/py-mpspline"
+Repository = "https://github.com/brownag/py-mpspline"
 Documentation = "https://py-mpspline.readthedocs.io"
-"Bug Tracker" = "https://github.com/brownag/mpspline/issues"
+"Bug Tracker" = "https://github.com/brownag/py-mpspline/issues"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

@@ -12,8 +12,8 @@ We are committed to providing a welcoming and inclusive environment for all cont
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/brownag/mpspline.git
-   cd mpspline
+   git clone https://github.com/brownag/py-mpspline.git
+   cd py-mpspline
    ```
 
 2. **Set up a virtual environment**:
@@ -76,11 +76,11 @@ When reporting a bug, please include:
 - Python version and OS
 - Minimal example code that demonstrates the issue
 
-Create an issue on [GitHub Issues](https://github.com/brownag/mpspline/issues) with this information.
+Create an issue on [GitHub Issues](https://github.com/brownag/py-mpspline/issues) with this information.
 
 ## Suggesting Features
 
-Feature suggestions are welcome! Please create an issue on [GitHub Issues](https://github.com/brownag/mpspline/issues) and include:
+Feature suggestions are welcome! Please create an issue on [GitHub Issues](https://github.com/brownag/py-mpspline/issues) and include:
 - A clear description of the proposed feature
 - Why it would be useful
 - Example usage if applicable
@@ -226,6 +226,6 @@ def test_mpspline_single_profile_returns_dict(miami_soil):
 
 ## Questions?
 
-Feel free to open an issue or discussion on [GitHub](https://github.com/brownag/mpspline) if you have questions or need clarification.
+Feel free to open an issue or discussion on [GitHub](https://github.com/brownag/py-mpspline) if you have questions or need clarification.
 
 Thank you for contributing!

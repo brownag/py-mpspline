@@ -286,7 +286,7 @@ If you've tried the above solutions:
 1. Check the full documentation: https://py-mpspline.readthedocs.io
 2. Review the examples in the `examples/` directory
 3. Look at the docstrings: `help(mpspline.mpspline)`
-4. Open an issue on GitHub: https://github.com/brownag/mpspline/issues
+4. Open an issue on GitHub: https://github.com/brownag/py-mpspline/issues
 
 When reporting an issue, please include:
 - Python version: `python --version`

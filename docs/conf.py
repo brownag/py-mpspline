@@ -20,6 +20,7 @@ release = version
 # Sphinx extensions
 extensions = [
     'sphinx.ext.autodoc',
+    'sphinx.ext.napoleon',
     'sphinx.ext.intersphinx',
     'sphinx.ext.doctest',
 ]
@@ -44,7 +45,6 @@ intersphinx_mapping = {
 # Theme
 html_theme = 'sphinx_rtd_theme'
 html_theme_options = {
-    'display_version': True,
     'prev_next_buttons_location': 'bottom',
     'style_external_links': False,
 }

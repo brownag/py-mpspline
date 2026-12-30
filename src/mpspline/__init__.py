@@ -24,9 +24,9 @@ Basic Usage:
     ...         {'hzname': 'Bt', 'upper': 20, 'lower': 50, 'clay': 35.2},
     ...     ]
     ... }
-    >>> result = mpspline(component)
-    >>> print(result['clay_0_5'])
-    21.4
+    >>> result = mpspline(component, output_type='wide')
+    >>> print(round(result['clay_0_5'], 1))
+    22.6
 """
 
 from .__version__ import __version__
@@ -34,7 +34,7 @@ from .algorithm import (
     spline_multiple,
     spline_one,
 )
-from .constants import GLOBALSM_DEPTHS, SPLINE_TOLERANCE, STANDARD_SOIL_PROPERTIES
+from .constants import GLOBALSM_DEPTHS, STANDARD_SOIL_PROPERTIES
 from .spline import (
     HorizonSequence,
     mpspline,
@@ -49,7 +49,6 @@ __all__ = [
     # Constants
     "GLOBALSM_DEPTHS",
     "STANDARD_SOIL_PROPERTIES",
-    "SPLINE_TOLERANCE",
     # Core classes and functions
     "HorizonSequence",
     "mpspline_one",

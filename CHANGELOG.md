@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-30
+
+### Documentation
+
+- Corrected the description of `lam`, which was reversed: larger values give a smoother curve and smaller values follow the data more closely. The code is unchanged and matches mpspline2
+- Fixed lists that rendered as a single paragraph, and API reference entries that failed to render
+- Updated examples for the long format default introduced in 0.2.0, and documented `output_type` and `mode`
+- Corrected descriptions of mass preservation, recognized depth field names, and gaps and overlaps
+- Fixed links to the GitHub repository
+
+### Removed
+
+- The `batch_size` parameter of `mpspline()`, which had no effect. Pass `parallel` and later arguments by keyword, because their positions have shifted
+- The `SPLINE_TOLERANCE` constant, which was not used
+
+### Changed
+
+- The package version is defined only in `src/mpspline/__version__.py`
+- `to_soilprofilecollection()` requires long format output with depth columns. The default `depthcols` is `('upper', 'lower')`, horizon IDs are in a generated `hzid` column, and profile metadata is in the site table
+
+### Fixed
+
+- `mpspline.__version__` now matches the released package version
+- SSURGO depth names `hzdept_r` and `hzdepb_r` are now recognized, as documented since 0.1.0
+- `to_soilprofilecollection()` now works with long format output from `mpspline()`. It previously failed without a unique `hzname` column, and used placeholder depths of 0-100 cm
+- `strict=True` now raises a `ValueError` for overlapping horizons and for horizons deeper than 400 cm. Neither raised an error before. `spline_one()` also accepts `strict`
+- `mode='icm'` with `strict=True` no longer raises a `KeyError` for a property with fewer than two usable horizons
+- A profile with only one horizon left after NaN depths are dropped now gives missing values. It previously used that horizon's value for every depth interval
+- Horizons without recognized depth fields now give a validation error that names the missing fields, or a warning with `strict=False`, instead of a `KeyError`. A NaN bottom depth in the first horizon no longer raises an error
+
 ## [0.2.0] - 2026-01-13
 
 This release introduces flexible output formats and modes, allowing users to choose between tidy (long) and spreadsheet-style (wide) formats, with support for multiple depth resolution modes.
@@ -91,4 +121,4 @@ This release introduces flexible output formats and modes, allowing users to cho
 - Malone, B.P., McBratney, A.B., & Minasny, B. (2009). Mapping continuous depth functions of soil carbon storage and available water capacity. *Geoderma*, 154(3-4), 138-152. https://doi.org/10.1016/j.geoderma.2009.10.007
 - O'Brien, L. (2025). mpspline2: Mass-Preserving Spline Functions for Soil Data. R package version 0.1.9. https://github.com/obrl-soil/mpspline2
 
-[0.1.0]: https://github.com/brownag/mpspline/releases/tag/v0.1.0
+[0.1.0]: https://github.com/brownag/py-mpspline/releases/tag/0.1.0

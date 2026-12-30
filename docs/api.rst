@@ -7,7 +7,6 @@ Main Function
 -------------
 
 .. autofunction:: mpspline.spline.mpspline
-   :members:
 
 Classes
 -------
@@ -32,22 +31,23 @@ Single Profile Processing
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. autofunction:: mpspline.spline.mpspline_one
-   :members:
+
+Conversion
+~~~~~~~~~~
+
+.. autofunction:: mpspline.spline.to_soilprofilecollection
 
 Algorithm Functions
 ~~~~~~~~~~~~~~~~~~~
 
 .. autofunction:: mpspline.algorithm.spline_one
-   :members:
 
 .. autofunction:: mpspline.algorithm.spline_multiple
-   :members:
 
 Validation
 ~~~~~~~~~~
 
 .. autofunction:: mpspline.validation.validate_horizon_sequence
-   :members:
 
 Constants
 ---------
@@ -61,23 +61,3 @@ Standard Soil Properties
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. autodata:: mpspline.constants.STANDARD_SOIL_PROPERTIES
-
-Spline Tolerance
-~~~~~~~~~~~~~~~~
-
-.. autodata:: mpspline.constants.SPLINE_TOLERANCE
-
-Module Index
-------------
-
-.. toctree::
-   :maxdepth: 1
-
-.. autosummary::
-   :toctree: _autosummary
-
-   mpspline.spline
-   mpspline.algorithm
-   mpspline.validation
-   mpspline.constants
-   mpspline.utils

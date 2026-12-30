@@ -55,19 +55,24 @@ def validate_horizon_sequence(
     Validate a sequence of horizons for spline processing.
 
     Checks:
+
     - Minimum number of horizons present
     - Required fields present in each horizon
-    - Sequential/continuous depths (no gaps or major overlaps)
+    - Sequential/continuous depths (gaps give warnings; overlaps give
+      warnings, or errors if strict)
     - Numeric types and reasonable ranges
     - Depth consistency
 
     Args:
         horizons: List of horizon dicts with keys:
+
             - hzname: Horizon name (str)
             - upper: Depth to top (cm, int/float)
             - lower: Depth to bottom (cm, int/float)
             - [property names]: Property values (float)
-        strict: If True, be more restrictive about gaps and ranges
+
+        strict: If True, record overlaps and depths beyond the maximum as errors,
+            not warnings
 
     Returns:
         ValidationResult with is_valid flag and detailed error/warning messages
@@ -87,6 +92,7 @@ def validate_horizon_sequence(
         return result
 
     result.horizon_count = len(horizons)
+    bottom_depths = []
 
     # Check required fields and types
     for i, hz in enumerate(horizons):
@@ -117,6 +123,9 @@ def validate_horizon_sequence(
                 )
             continue
 
+        if np.isfinite(depth_bottom):
+            bottom_depths.append(depth_bottom)
+
         # Check depth logic
         if depth_top < DEPTH_CONSTRAINTS["min_depth_top"]:
             result.is_valid = False
@@ -138,6 +147,7 @@ def validate_horizon_sequence(
 
         if depth_bottom > DEPTH_CONSTRAINTS["max_horizon_depth"]:
             if strict:
+                result.is_valid = False
                 result.errors.append(
                     f"Horizon '{hz_name}' (index {i}) exceeds max depth: {depth_bottom} cm"
                 )
@@ -170,32 +180,39 @@ def validate_horizon_sequence(
 
     # Check sequence continuity and overlaps (only if all horizons are valid)
     if len(horizons) > 1 and result.is_valid:
-        sorted_hz = sorted(horizons, key=lambda h: float(h["upper"]))
+        # Fill a NaN first top and last bottom as the spline does, and leave out other
+        # horizons with a NaN depth. The spline repeats this check for each property.
+        spans = [[float(h["upper"]), float(h["lower"]), h["hzname"]] for h in horizons]
+        if np.isnan(spans[0][0]):
+            spans[0][0] = 0.0
+        if np.isnan(spans[-1][1]):
+            spans[-1][1] = max(s[0] for s in spans if not np.isnan(s[0])) + 10
+        spans = sorted(
+            (s for s in spans if not (np.isnan(s[0]) or np.isnan(s[1]))), key=lambda s: s[0]
+        )
 
-        for i in range(len(sorted_hz) - 1):
-            hz1 = sorted_hz[i]
-            hz2 = sorted_hz[i + 1]
-
-            depth1_bottom = float(hz1["lower"])
-            depth2_top = float(hz2["upper"])
-
+        for (_, depth1_bottom, name1), (depth2_top, _, name2) in zip(spans, spans[1:]):
             gap = depth2_top - depth1_bottom
             if gap > 0:
                 result.warnings.append(
-                    f"Gap detected between horizons: {hz1['hzname']} (bottom {depth1_bottom} cm) "
-                    f"and {hz2['hzname']} (top {depth2_top} cm), gap = {gap} cm"
+                    f"Gap detected between horizons: {name1} (bottom {depth1_bottom} cm) "
+                    f"and {name2} (top {depth2_top} cm), gap = {gap} cm"
                 )
 
             if gap < 0:  # Overlap
-                result.warnings.append(
-                    f"Overlap detected between horizons: {hz1['hzname']} ({depth1_bottom} cm) "
-                    f"and {hz2['hzname']} ({depth2_top} cm), overlap = {abs(gap)} cm"
+                message = (
+                    f"Overlap detected between horizons: {name1} ({depth1_bottom} cm) "
+                    f"and {name2} ({depth2_top} cm), overlap = {abs(gap)} cm"
                 )
+                if strict:
+                    result.is_valid = False
+                    result.errors.append(message)
+                else:
+                    result.warnings.append(message)
 
     # Set max depth
-    if horizons:
-        max_depth = max(float(h["lower"]) for h in horizons)
-        result.max_depth = int(max_depth)
+    if bottom_depths:
+        result.max_depth = int(max(bottom_depths))
 
         if result.max_depth > MAX_DEPTH:
             result.warnings.append(

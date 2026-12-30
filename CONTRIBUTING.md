@@ -12,8 +12,8 @@ We are committed to providing a welcoming and inclusive environment for all cont
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/brownag/mpspline.git
-   cd mpspline
+   git clone https://github.com/brownag/py-mpspline.git
+   cd py-mpspline
    ```
 
 2. **Set up a virtual environment**:
@@ -76,11 +76,11 @@ When reporting a bug, please include:
 - Python version and OS
 - Minimal example code that demonstrates the issue
 
-Create an issue on [GitHub Issues](https://github.com/brownag/mpspline/issues) with this information.
+Create an issue on [GitHub Issues](https://github.com/brownag/py-mpspline/issues) with this information.
 
 ## Suggesting Features
 
-Feature suggestions are welcome! Please create an issue on [GitHub Issues](https://github.com/brownag/mpspline/issues) and include:
+Feature suggestions are welcome! Please create an issue on [GitHub Issues](https://github.com/brownag/py-mpspline/issues) and include:
 - A clear description of the proposed feature
 - Why it would be useful
 - Example usage if applicable
@@ -162,9 +162,9 @@ All public functions and classes should have docstrings using NumPy/Google style
 
 ```python
 def mpspline(
-    obj: Union[Dict, List[Dict]],
-    var_name: Union[str, List[str]] = None,
-) -> Union[Dict, pd.DataFrame]:
+    obj: dict | list[dict],
+    var_name: str | list[str] | None = None,
+) -> dict | list[dict] | pd.DataFrame:
     """
     Harmonize soil horizons to standard depths using mass-preserving splines.
 
@@ -181,8 +181,9 @@ def mpspline(
 
     Returns
     -------
-    dict or DataFrame
-        Single dict for single profile, DataFrame for multiple profiles.
+    dict, list of dict, or DataFrame
+        For a single profile, a list of records (long) or a dict (wide).
+        For multiple profiles, a DataFrame.
 
     Examples
     --------
@@ -211,8 +212,8 @@ Write tests that:
 Example:
 ```python
 def test_mpspline_single_profile_returns_dict(miami_soil):
-    """Test that mpspline() returns dict for single profile input."""
-    result = mpspline(miami_soil, var_name=['clay'])
+    """Test that wide output for a single profile is a dict."""
+    result = mpspline(miami_soil, var_name=['clay'], output_type='wide')
     assert isinstance(result, dict)
     assert 'clay_0_5' in result
 ```
@@ -226,6 +227,6 @@ def test_mpspline_single_profile_returns_dict(miami_soil):
 
 ## Questions?
 
-Feel free to open an issue or discussion on [GitHub](https://github.com/brownag/mpspline) if you have questions or need clarification.
+Feel free to open an issue or discussion on [GitHub](https://github.com/brownag/py-mpspline) if you have questions or need clarification.
 
 Thank you for contributing!

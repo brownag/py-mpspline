@@ -22,7 +22,7 @@ result = mpspline({
         {'hzname': 'B', 'upper': 20, 'lower': 50, 'clay': 35.2},
     ]
 }, output_type='wide')
-print(result)  # {'clay_0_5': 21.4, 'clay_5_15': 27.8, ...}
+print(result)  # {'clay_0_5': 22.6, 'clay_5_15': 24.1, ...}
 ```
 
 ## Usage
@@ -120,17 +120,19 @@ Output:
 | `obj` | dict or list | Required | Profile(s) with a `'horizons'` key |
 | `var_name` | str or list | None | Properties to harmonize (all numeric if None) |
 | `target_depths` | list | GlobalSoilMap | Depth intervals as `(top, bottom)`. Default: `[(0,5), (5,15), (15,30), (30,60), (60,100), (100,200)]` |
-| `lam` | float | 0.1 | Smoothing parameter (0.01=smooth, 1.0=fit data closely) |
+| `lam` | float | 0.1 | Smoothing parameter. Larger is smoother (0.01=fit data closely, 1.0=smooth) |
 | `vlow` | float | 0.0 | Minimum constraint for values |
 | `vhigh` | float | 1000.0 | Maximum constraint for values |
 | `parallel` | bool | False | Use multiprocessing for multiple profiles |
-| `batch_size` | int | 100 | Profiles per batch |
+| `n_workers` | int | None | Number of worker processes (None = CPU count) |
 | `strict` | bool | False | Raise exceptions on validation errors (False = skip) |
+| `output_type` | str | `'long'` | `'long'` (one row per property and depth) or `'wide'` (one column per depth) |
+| `mode` | str | `'dcm'` | `'dcm'` (`target_depths`), `'1cm'` (every 1 cm), or `'icm'` (original horizons) |
 
 ### Horizon Input Format
 
 Required fields:
-- Depth: `upper` and `lower` (or `top` and `bottom`) in cm
+- Depth: `upper` and `lower` (or `top` and `bottom`, or SSURGO `hzdept_r` and `hzdepb_r`) in cm
 - Properties: numeric fields to harmonize
 
 Optional:
@@ -153,14 +155,14 @@ Example:
 # Custom depth intervals
 result = mpspline(profile, target_depths=[(0, 10), (10, 30), (30, 60)])
 
-# Adjust smoothing (0.01=smooth, 1.0=closer to data)
-result = mpspline(profile, lam=0.01)
+# Adjust smoothing (larger lam = smoother; 0.01=closer to data, 1.0=smooth)
+result = mpspline(profile, lam=1.0)
 
 # Constrain values to realistic ranges
 result = mpspline(profile, var_name=['clay'], vlow=0, vhigh=100)
 
-# Parallel processing for many profiles
-df = mpspline(profiles, parallel=True, batch_size=500)
+# Parallel processing for many profiles (row order may differ from input)
+df = mpspline(profiles, parallel=True)
 
 # Only process specific properties
 df = mpspline(profiles, var_name=['clay', 'sand'])
@@ -175,7 +177,7 @@ except ValueError as e:
 
 ## Troubleshooting
 
-**Horizons not ordered by depth**: Horizons must be sequential with no gaps or overlaps.
+**All results are NaN or missing**: Horizons must not overlap. Use `strict=True` to raise an error for overlaps. Gaps are allowed and are interpolated.
 ```python
 # Wrong
 {'upper': 0, 'lower': 30}, {'upper': 20, 'lower': 50}
@@ -191,14 +193,14 @@ result = mpspline(profile, vlow=0, vhigh=100)
 
 **Processing is slow**: Enable parallel processing:
 ```python
-df = mpspline(profiles, parallel=True, batch_size=500)
+df = mpspline(profiles, parallel=True)
 ```
 
 ## How it works
 
-The algorithm fits a mass-preserving equal-area quadratic spline to horizon data. This converts discrete observations at varying depths to standard depth intervals while preserving the average value across each depth range.
+The algorithm fits a mass-preserving equal-area quadratic spline to horizon data. This converts discrete observations at varying depths to standard depth intervals while preserving the average value of each horizon, up to the amount of smoothing set by `lam`.
 
-See the [algorithm documentation](https://py-mpspline.readthedocs.io/algorithm.html) for details.
+See the [algorithm documentation](https://py-mpspline.readthedocs.io/en/latest/algorithm.html) for details.
 
 ## References
 

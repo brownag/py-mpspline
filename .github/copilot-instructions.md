@@ -29,7 +29,7 @@
 ### Data Flow
 
 1. **Input**: Profile dict or list with horizons to `mpspline()` entry point
-2. **Validation**: `HorizonSequence` standardizes keys (`top`/`upper`, `bottom`/`lower`) and validates
+2. **Validation**: `HorizonSequence` standardizes depth keys (`top`/`bottom`, `hzdept_r`/`hzdepb_r` to `upper`/`lower`) and validates
 3. **Processing**: `spline_one()` fits quadratic splines to horizon data
 4. **Output**: Returns multiple formats
    - `output_type`: "long" (default, tidy DataFrame format) or "wide" (flat dict/DataFrame columns)
@@ -38,7 +38,8 @@
 ### Key Design Decisions
 
 - **Caching**: `_MATRIX_CACHE` stores spline matrices keyed by (depths_top, depths_bottom, lam) to avoid recomputation
-- **Parallel processing**: `multiprocessing.Pool` for bulk harmonization with configurable batch size
+- **Parallel processing**: `multiprocessing.Pool` for bulk harmonization (row order is not preserved)
+- **Smoothing**: Larger `lam` = smoother, same as mpspline2 (`Z = I + 6*n*lam * Q^T R^-1 Q`)
 - **Flexible output**: Three formats: wide (dict), long (DataFrame rows), 1cm (high-resolution)
 - **Non-strict validation**: Skips bad profiles by default; set `strict=True` to raise exceptions
 
@@ -94,9 +95,9 @@ make all                # clean, install, lint-fix, test, build
 ```
 
 **Key Points**:
-- Depth aliases: accepts `top`/`bottom` OR `upper`/`lower` (standardized internally)
+- Depth aliases: accepts `upper`/`lower`, `top`/`bottom`, or `hzdept_r`/`hzdepb_r` (standardized internally)
 - Properties are auto-detected numeric fields (no explicit schema needed)
-- Horizons must be **sequential** (no gaps, no overlaps)
+- Horizons must not overlap (overlaps raise with `strict=True`; otherwise a property whose horizons overlap gives NaN, or no output with `mode='1cm'` or `'icm'`); gaps are allowed and interpolated
 
 ### Entry Point Patterns
 
@@ -115,7 +116,7 @@ result = mpspline_one(profile, output_type='wide', mode='dcm')
 **Single profile with wide format (input intervals)**:
 ```python
 result = mpspline_one(profile, output_type='wide', mode='icm')
-# {'cokey': 1234, 'clay_0_20': 28.0, 'clay_20_50': 35.2, ...}
+# {'cokey': 1234, 'clay_0_20': 24.6, 'clay_20_50': 35.1, ...}
 ```
 
 **Bulk profiles with long format (default, returns DataFrame)**:
@@ -152,7 +153,7 @@ result = mpspline(profile, target_depths=[(0, 10), (10, 30), (30, 50)])
 
 **Parallel processing**:
 ```python
-df = mpspline(profiles_list, parallel=True, batch_size=500)  # Use multiprocessing
+df = mpspline(profiles_list, parallel=True)  # Use multiprocessing
 ```
 
 ### Validation & Error Handling
@@ -170,11 +171,12 @@ df = mpspline(profiles_list, parallel=True, batch_size=500)  # Use multiprocessi
   ```
 
 **Common validation errors**:
-- Gaps in depth coverage (e.g., 0-20, then 30-50)
-- Overlapping horizons
+- Fewer than 2 horizons
 - Inverted depths (`upper > lower`)
 - Missing required fields (`upper`, `lower`)
-- Non-sequential horizons
+- Overlapping horizons, or depths over 400 cm (with `strict=True`; otherwise a warning)
+
+Gaps only log warnings.
 
 ### Algorithm Caching
 
@@ -220,7 +222,6 @@ class TestModes:
 - `Makefile`: All development commands
 
 **Important constants**:
-- `SPLINE_TOLERANCE = 1e-6`: Mass preservation tolerance
 - `MIN_HORIZONS = 2`: Minimum for spline fitting
 - `MAX_CACHE_SIZE = 1000`: Algorithm matrix cache limit
 
@@ -239,8 +240,7 @@ class TestModes:
 
 ### Optimizing Algorithm Performance
 - **First check**: Algorithm matrix caching in [algorithm.py](algorithm.py#L42). Is cache effective?
-- **Profile parallelization**: Tweak `batch_size` in [spline.py](spline.py#L400)
-- **Memory**: Large batches benefit from small `batch_size`; CPU-bound tasks benefit from larger sizes
+- **Profile parallelization**: `parallel=True` with `n_workers`; see `_process_parallel()` in [spline.py](spline.py)
 
 ### Adding Validation Rules
 - Extend `validate_horizon_sequence()` in [validation.py](validation.py#L50)

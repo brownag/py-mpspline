@@ -45,7 +45,8 @@ profile = {
 result = mpspline(
     profile,
     var_name=['clay', 'sand', 'silt'],
-    lam=0.1  # Use default smoothing parameter
+    lam=0.1,  # Default. Larger = smoother, smaller = closer to the data
+    output_type='wide',  # One key per property and depth, e.g. 'clay_0_5'
 )
 
 print("=" * 60)
@@ -74,5 +75,5 @@ for depth_name in ['0_5', '5_15', '15_30', '30_60', '60_100', '100_200']:
         print(f"  {top:>3}-{bottom:<3} cm: {value:>6.2f}%")
 
 print("\n" + "=" * 60)
-print("✓ Harmonization complete!")
+print("Harmonization complete!")
 print("=" * 60)

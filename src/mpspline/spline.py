@@ -59,10 +59,12 @@ class HorizonSequence:
 
         Args:
             horizons: List of horizon dicts with keys:
+
                 - hzname: Horizon name (str)
                 - upper: Depth to top (cm, int/float)
                 - lower: Depth to bottom (cm, int/float)
                 - [property names]: Property values (float)
+
             strict: If True, raise on validation errors instead of warnings
         """
         self.strict = strict
@@ -83,14 +85,15 @@ class HorizonSequence:
 
         # Normalize horizon data (ensure numeric types)
         self.horizons = self._normalize_horizons(std_horizons)
-        self.max_depth = max(h["lower"] for h in self.horizons)
+        bottoms = [h["lower"] for h in self.horizons if not np.isnan(h["lower"])]
+        self.max_depth = max(bottoms, default=0.0)
         self.properties = self._extract_property_names()
 
     def _standardize_horizons(self, horizons: list[dict]) -> list[dict]:
-        """Map common depth column names (top, upper, bottom, lower) to standardized fields."""
+        """Map common depth names (e.g. top/bottom, SSURGO hzdept_r/hzdepb_r) to upper/lower."""
         standardized = []
-        depth_top_aliases = {"top", "upper"}
-        depth_bottom_aliases = {"bottom", "lower"}
+        depth_top_aliases = ("top", "hzdept_r")
+        depth_bottom_aliases = ("bottom", "hzdepb_r")
 
         for i, hz in enumerate(horizons):
             new_hz = dict(hz)
@@ -229,8 +232,10 @@ def mpspline_one(
         component_data: Component dict with 'horizons' list.
         var_name: Property name(s) to spline. Default: all numeric properties.
         target_depths: (top, bottom) tuples in cm. Default: GlobalSoilMap.
-        lam: Smoothing parameter (0.1 default).
-        vlow, vhigh: Min/max prediction constraints.
+        lam: Smoothing parameter (default 0.1). Larger values give a smoother
+            curve; smaller values follow the data more closely.
+        vlow: Minimum constraint on predictions.
+        vhigh: Maximum constraint on predictions.
         strict: Raise on validation errors (vs skip with warning).
         output_type: 'long' (list of dicts) or 'wide' (dict with columns).
         mode: 'dcm' (standard), '1cm' (every 1cm), 'icm' (input intervals).
@@ -301,6 +306,7 @@ def mpspline_one(
                 target_depths=target_depths,
                 vlow=vlow,
                 vhigh=vhigh,
+                strict=strict,
             )
 
             if output_type == "wide":
@@ -389,7 +395,6 @@ def mpspline(
     lam: float = 0.1,
     vlow: float = 0.0,
     vhigh: float = 1000.0,
-    batch_size: int = 100,
     parallel: bool = False,
     n_workers: int | None = None,
     strict: bool = False,
@@ -403,22 +408,27 @@ def mpspline(
         obj: Single component dict or list of component dicts.
         var_name: Property name(s) to spline. Default: all numeric properties.
         target_depths: (top, bottom) tuples. Default: GlobalSoilMap.
-        lam: Smoothing parameter (default 0.1).
-        vlow, vhigh: Prediction constraints.
-        batch_size: Process in batches (memory optimization).
-        parallel: Use multiprocessing for bulk processing.
+        lam: Smoothing parameter (default 0.1). Larger values give a smoother
+            curve; smaller values follow the data more closely.
+        vlow: Minimum constraint on predictions.
+        vhigh: Maximum constraint on predictions.
+        parallel: Use multiprocessing for bulk processing. Output order may
+            differ from input order.
         n_workers: Number of worker processes. Default: CPU count.
         strict: If True, raise on errors; else skip problematic components.
         output_type: 'long' (default) or 'wide'.
+
             - 'long': DataFrame rows (one per depth interval per property)
             - 'wide': DataFrame columns (flattened, all modes supported)
-        mode: Output depth intervals
-            - 'dcm' (default): Standard GlobalSoilMap depths
+        mode: Output depth intervals.
+
+            - 'dcm' (default): The intervals in target_depths
             - '1cm': Every 1cm (note: wide format creates many columns)
             - 'icm': Input component horizons (original depth intervals)
 
     Returns:
-        Dict or DataFrame of harmonized data.
+        For a single component, a list of record dicts ('long') or a dict
+        ('wide'). For a list of components, a DataFrame.
     """
     if target_depths is None:
         target_depths = GLOBALSM_DEPTHS
@@ -443,10 +453,7 @@ def mpspline(
     if not isinstance(components, list):
         raise TypeError("obj must be a dict or a list of dicts")
 
-    logger.info(
-        f"Starting harmonization of {len(components)} components "
-        f"(batch_size={batch_size}, parallel={parallel})"
-    )
+    logger.info(f"Starting harmonization of {len(components)} components (parallel={parallel})")
 
     # Process components
     if parallel:
@@ -615,25 +622,35 @@ def _process_parallel(
 
 
 def to_soilprofilecollection(
-    harmonized_df: pd.DataFrame,
+    harmonized_df: pd.DataFrame | list[dict],
     idcol: str = "cokey",
-    depthcols: tuple[str, str] = ("UD", "LD"),
-) -> Any | None:
+    depthcols: tuple[str, str] = ("upper", "lower"),
+) -> Any:
     """
     Convert harmonized results to SoilProfileCollection format (optional).
 
-    Requires soilprofilecollection package to be installed.
+    Requires soilprofilecollection package to be installed. Long format output
+    is reshaped to one row per depth interval with a column per property, and
+    the remaining profile metadata becomes site data. Rows are identified by a
+    generated 'hzid' column. Gaps between depth intervals are allowed.
 
     Args:
-        harmonized_df: DataFrame from mpspline()
-        idcol: Column name for site/component identifier
+        harmonized_df: Output of mpspline() with output_type='long' and
+            mode 'dcm' or 'icm'
+        idcol: Column name for site/component identifier. Must be present and
+            unique for each profile; repeats are not always detected if
+            their scalar metadata is the same. Horizon properties with this name, or named
+            'hzid', are dropped.
         depthcols: Tuple of (upper_depth_col, lower_depth_col) names
 
     Returns:
-        SoilProfileCollection object or None if soilprofilecollection unavailable
+        SoilProfileCollection object
 
     Raises:
         ImportError: If soilprofilecollection is not installed
+        ValueError: If there are no results, required columns are missing, or
+            profiles have missing identifiers, conflicting metadata, or invalid
+            depths
     """
     if not HAS_SPC:
         raise ImportError(
@@ -641,22 +658,65 @@ def to_soilprofilecollection(
             "Install with: pip install mpspline[spc]"
         )
 
-    # Prepare data in SoilProfileCollection format
-    # Extract depth columns if present, otherwise use placeholder
-    if depthcols[0] in harmonized_df.columns and depthcols[1] in harmonized_df.columns:
-        hz_df = harmonized_df.copy()
-    else:
-        # Create placeholder depths
-        hz_df = harmonized_df.copy()
-        hz_df[depthcols[0]] = 0
-        hz_df[depthcols[1]] = 100
+    # A dict is wide output for one profile, reported below as missing columns
+    df = pd.DataFrame([harmonized_df] if isinstance(harmonized_df, dict) else harmonized_df)
+    if "var_name" in df.columns:
+        # Numeric IDs stored in the horizons are splined like any other property
+        df = df[~df["var_name"].isin([idcol, "hzid"])]
+    if df.empty:
+        raise ValueError("No harmonized results to convert")
 
-    # Create SoilProfileCollection
-    spc = SoilProfileCollection(
-        hz_df,
-        idname=idcol,
-        hzidname="hzname" if "hzname" in hz_df.columns else None,
-        depthcols=depthcols,
+    if idcol == "hzid":
+        raise ValueError("idcol cannot be 'hzid', which is used for the generated horizon IDs")
+
+    top, bottom = depthcols
+    keys = [idcol, top, bottom]
+    missing = [c for c in [*keys, "var_name", "value"] if c not in df.columns]
+    if missing:
+        raise ValueError(
+            f"Missing columns: {missing}. Use mpspline() output with output_type='long' "
+            "and mode='dcm' or 'icm', and set idcol to your profile identifier."
+        )
+    if df[idcol].isna().any():
+        raise ValueError(f"Every profile needs a value for '{idcol}'")
+
+    # One row per interval, sorted by profile and depth
+    intervals = df[keys].drop_duplicates().sort_values(keys)
+    invalid = pd.concat(
+        [
+            df.loc[df.duplicated([*keys, "var_name"]), idcol],
+            intervals.loc[intervals[top] >= intervals[bottom], idcol],
+            intervals.loc[
+                intervals[top] < intervals.groupby(idcol, observed=True)[bottom].shift(), idcol
+            ],
+        ]
+    ).unique()
+    if len(invalid):
+        raise ValueError(
+            f"Duplicate, inverted, or overlapping depths for '{idcol}': {invalid[:5].tolist()}. "
+            f"Check that '{idcol}' is unique for each profile, and that horizons and "
+            "target_depths do not overlap."
+        )
+
+    hz_df = df.pivot(index=keys, columns="var_name", values="value")
+    hz_df = hz_df.rename_axis(columns=None).reset_index()
+    hz_df["hzid"] = range(len(hz_df))
+
+    site = df.drop(columns=[top, bottom, "var_name", "value"])
+    # Lists and other objects cannot be compared reliably, so leave them out
+    cells = site.drop(columns=idcol).apply(
+        lambda col: col.map(lambda v: v if pd.api.types.is_scalar(v) else None)
     )
+    differs = cells.groupby(site[idcol], sort=False, observed=True).nunique(dropna=False) > 1
+    if differs.any(axis=None):
+        raise ValueError(
+            f"Metadata columns {differs.columns[differs.any()].tolist()} differ within the same "
+            f"'{idcol}': {differs.index[differs.any(axis=1)][:5].tolist()}"
+        )
+    site = site.drop_duplicates(idcol)
 
-    return spc
+    # validate=False: SoilProfileCollection rejects gaps, which are valid here.
+    # Inverted and overlapping intervals are checked above.
+    return SoilProfileCollection(
+        hz_df, site=site, idname=idcol, hzidname="hzid", depthcols=depthcols, validate=False
+    )

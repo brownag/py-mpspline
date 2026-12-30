@@ -136,10 +136,12 @@ def _estimate_spline_parameters(
         depths_top: Array of upper boundaries for measured intervals (cm)
         depths_bottom: Array of lower boundaries for measured intervals (cm)
         values: Array of measured values for each interval
-        lam: Smoothing parameter (default 0.1)
+        lam: Smoothing parameter (default 0.1). Larger values give a smoother
+            curve; smaller values follow the data more closely.
 
     Returns:
         Dictionary with keys:
+
         - 's_bar': Smoothed values at knot points
         - 'b': Spline curvature parameters
         - 'b0': Boundary coefficients (lower)
@@ -213,6 +215,7 @@ def _fit_spline_predictions(
 
     Returns:
         Dictionary with keys:
+
         - 'est_1cm': Predictions at every 1cm depth
         - 'est_dcm': Predictions averaged to target depth intervals
         - 'names_dcm': Names of output intervals
@@ -358,6 +361,7 @@ def _validate_and_prepare_data(
     var_name: str,
     depth_col_top: str = "UD",
     depth_col_bottom: str = "LD",
+    strict: bool = False,
 ) -> pd.DataFrame | None:
     """
     Validate and prepare horizon data for spline processing.
@@ -369,6 +373,7 @@ def _validate_and_prepare_data(
         var_name: Column name of variable to process
         depth_col_top: Column name for upper depth
         depth_col_bottom: Column name for lower depth
+        strict: If True, raise ValueError for overlapping depths
 
     Returns:
         Cleaned DataFrame or None if validation fails
@@ -382,10 +387,6 @@ def _validate_and_prepare_data(
         return None
 
     s = s[s[var_name].notna()].copy()
-
-    if len(s) < 2:
-        logger.warning(f"Less than 2 valid horizons for {var_name}")
-        return None
 
     # Replace missing upper depth of first row with 0
     if s[depth_col_top].iloc[0] is None or pd.isna(s[depth_col_top].iloc[0]):
@@ -405,13 +406,20 @@ def _validate_and_prepare_data(
     # Remove inverted depths (UD > LD)
     s = s[s[depth_col_top] < s[depth_col_bottom]]
 
+    if len(s) < 2:
+        logger.warning(f"Less than 2 valid horizons for {var_name}")
+        return None
+
     # Sort by upper depth, then lower depth
     s = s.sort_values([depth_col_top, depth_col_bottom]).reset_index(drop=True)
 
     # Check for overlaps
     for i in range(len(s) - 1):
         if s[depth_col_bottom].iloc[i] > s[depth_col_top].iloc[i + 1]:
-            logger.warning("Overlapping depth ranges detected")
+            message = f"Overlapping depth ranges detected for {var_name}"
+            if strict:
+                raise ValueError(message)
+            logger.warning(message)
             return None
 
     return s
@@ -426,6 +434,7 @@ def spline_one(
     target_depths: list[tuple[int, int]] | None = None,
     vlow: float = 0.0,
     vhigh: float = 1000.0,
+    strict: bool = False,
 ) -> dict[str, np.ndarray | list[str] | float]:
     """
     Fit mass-preserving spline for a single soil profile.
@@ -435,16 +444,19 @@ def spline_one(
     Args:
         df: DataFrame with horizon data
         var_name: Column name of variable to spline
-        lam: Smoothing parameter (default 0.1)
+        lam: Smoothing parameter (default 0.1). Larger values give a smoother
+            curve; smaller values follow the data more closely.
         depth_col_top: Column name for upper depth boundaries
         depth_col_bottom: Column name for lower depth boundaries
         target_depths: List of (top, bottom) tuples for output intervals
                       Default: GlobalSoilMap standard (0-5, 5-15, ..., 100-200)
         vlow: Minimum constraint on predictions (default 0)
         vhigh: Maximum constraint on predictions (default 1000)
+        strict: If True, raise ValueError for overlapping depths (default False)
 
     Returns:
         Dictionary with keys:
+
         - 'est_dcm': Array of predictions at target depth intervals
         - 'names_dcm': Names of output intervals
         - 'est_1cm': Array of predictions at every 1cm
@@ -457,9 +469,12 @@ def spline_one(
         target_depths = GLOBALSM_DEPTHS
 
     # Validate and prepare data
-    s = _validate_and_prepare_data(df, var_name, depth_col_top, depth_col_bottom)
+    s = _validate_and_prepare_data(df, var_name, depth_col_top, depth_col_bottom, strict)
     if s is None:
         return {
+            "est_icm": np.array([]),
+            "depths_top": np.array([]),
+            "depths_bottom": np.array([]),
             "est_dcm": np.full(len(target_depths), np.nan),
             "names_dcm": [f"{t:03d}_{b:03d}_cm" for t, b in target_depths],
             "est_1cm": np.array([]),
@@ -471,18 +486,6 @@ def spline_one(
     depths_top = s[depth_col_top].values.astype(float)
     depths_bottom = s[depth_col_bottom].values.astype(float)
     values = s[var_name].values.astype(float)
-
-    # Handle single horizon case
-    if len(depths_top) == 1:
-        # No splining possible with single horizon
-        logger.warning("Single horizon - no splining possible")
-        return {
-            "est_dcm": np.full(len(target_depths), values[0]),
-            "names_dcm": [f"{t:03d}_{b:03d}_cm" for t, b in target_depths],
-            "est_1cm": np.full(int(depths_bottom[0]), values[0]),
-            "rmse": 0.0,
-            "rmse_iqr": 0.0,
-        }
 
     # Estimate spline parameters
     params = _estimate_spline_parameters(depths_top, depths_bottom, values, lam=lam)
@@ -526,7 +529,8 @@ def spline_multiple(
     Args:
         df: DataFrame with horizon data for one or more sites
         var_name: Column name(s) of variable(s) to spline
-        lam: Smoothing parameter (default 0.1)
+        lam: Smoothing parameter (default 0.1). Larger values give a smoother
+            curve; smaller values follow the data more closely.
         sid_col: Column name for site/profile identifier
         depth_col_top: Column name for upper depth boundaries
         depth_col_bottom: Column name for lower depth boundaries
@@ -576,6 +580,9 @@ def spline_multiple(
             except Exception as e:
                 logger.error(f"Error processing site {site_id}, variable {v_name}: {e}")
                 site_results[str(site_id)] = {
+                    "est_icm": np.array([]),
+                    "depths_top": np.array([]),
+                    "depths_bottom": np.array([]),
                     "est_dcm": np.full(len(target_depths), np.nan),
                     "names_dcm": [f"{t:03d}_{b:03d}_cm" for t, b in target_depths],
                     "est_1cm": np.array([]),

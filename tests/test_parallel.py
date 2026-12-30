@@ -46,7 +46,6 @@ class TestParallelHarmonization:
             components,
             parallel=True,
             n_workers=4,
-            batch_size=5,
         )
 
         assert df["cokey"].nunique() == 20

@@ -35,16 +35,16 @@ Mass-preserving equal-area quadratic splines for harmonizing soil component prof
 Quick Links
 -----------
 
-- `GitHub Repository <https://github.com/brownag/mpspline>`_
-- `Bug Tracker <https://github.com/brownag/mpspline/issues>`_
-- `Read the README <https://github.com/brownag/mpspline/blob/main/README.md>`_
+- `GitHub Repository <https://github.com/brownag/py-mpspline>`_
+- `Bug Tracker <https://github.com/brownag/py-mpspline/issues>`_
+- `Read the README <https://github.com/brownag/py-mpspline/blob/main/README.md>`_
 
 Key Features
 ------------
 
-- **Data-agnostic**: Works with dictionaries, lists, or pandas DataFrames
-- **Flexible input**: Automatically recognizes common horizon depth column names
-- **Mass-preserving**: Maintains average property values across depth intervals
+- **Data-agnostic**: Accepts any numeric property; no fixed schema
+- **Flexible input**: Accepts ``upper``/``lower``, ``top``/``bottom``, or SSURGO ``hzdept_r``/``hzdepb_r`` depth names
+- **Mass-preserving**: Keeps horizon averages, up to the chosen amount of smoothing
 - **Bulk processing**: Efficiently handle hundreds or thousands of profiles
 - **Parallel processing**: Optional multiprocessing for large datasets
 - **Customizable**: Adjust smoothing parameters, depth intervals, and constraints
@@ -65,7 +65,7 @@ Basic Usage
         ]
     })
 
-    print(result)  # Returns harmonized values at standard depths
+    print(result)  # List of records, one per property and standard depth
 
 References
 ----------
@@ -77,4 +77,4 @@ Malone, B.P., McBratney, A.B., & Minasny, B. (2009). Mapping continuous depth fu
 License
 -------
 
-GPL 3.0 - See `LICENSE <https://github.com/brownag/mpspline/blob/main/LICENSE>`_ for details.
+GPL 3.0 - See `LICENSE <https://github.com/brownag/py-mpspline/blob/main/LICENSE>`_ for details.

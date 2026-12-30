@@ -137,9 +137,9 @@ class TestHarmonizeComponentsBulk:
         assert len(df) > 0
         assert df.iloc[0]["cokey"] == miami_soil["cokey"]
 
-    def test_bulk_batch_processing(self, multiple_components):
-        """Verify batching logic in bulk processing."""
-        df = mpspline(multiple_components, batch_size=1)
+    def test_bulk_output_structure(self, multiple_components):
+        """Verify the structure of bulk output."""
+        df = mpspline(multiple_components)
         # Verify output contains all processed profiles with expected structure
         assert len(df) > 0
         assert all(c in df.columns for c in ["var_name", "upper", "lower", "value"])

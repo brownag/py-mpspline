@@ -34,7 +34,7 @@ from .algorithm import (
     spline_multiple,
     spline_one,
 )
-from .constants import GLOBALSM_DEPTHS, SPLINE_TOLERANCE, STANDARD_SOIL_PROPERTIES
+from .constants import GLOBALSM_DEPTHS, STANDARD_SOIL_PROPERTIES
 from .spline import (
     HorizonSequence,
     mpspline,
@@ -49,7 +49,6 @@ __all__ = [
     # Constants
     "GLOBALSM_DEPTHS",
     "STANDARD_SOIL_PROPERTIES",
-    "SPLINE_TOLERANCE",
     # Core classes and functions
     "HorizonSequence",
     "mpspline_one",

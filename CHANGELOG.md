@@ -12,8 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Corrected the description of `lam`, which was reversed: larger values give a smoother curve and smaller values follow the data more closely. The code is unchanged and matches mpspline2
 - Fixed lists that rendered as a single paragraph, and API reference entries that failed to render
 - Updated examples for the long format default introduced in 0.2.0, and documented `output_type` and `mode`
-- Corrected descriptions of mass preservation, recognized depth field names, gaps and overlaps, and `batch_size` (which has no effect)
+- Corrected descriptions of mass preservation, recognized depth field names, and gaps and overlaps
 - Fixed links to the GitHub repository
+
+### Removed
+
+- The `batch_size` parameter of `mpspline()`, which had no effect
+- The `SPLINE_TOLERANCE` constant, which was not used
 
 ### Changed
 

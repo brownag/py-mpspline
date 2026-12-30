@@ -38,7 +38,7 @@
 ### Key Design Decisions
 
 - **Caching**: `_MATRIX_CACHE` stores spline matrices keyed by (depths_top, depths_bottom, lam) to avoid recomputation
-- **Parallel processing**: `multiprocessing.Pool` for bulk harmonization (`batch_size` is accepted but unused; row order is not preserved)
+- **Parallel processing**: `multiprocessing.Pool` for bulk harmonization (row order is not preserved)
 - **Smoothing**: Larger `lam` = smoother, same as mpspline2 (`Z = I + 6*n*lam * Q^T R^-1 Q`)
 - **Flexible output**: Three formats: wide (dict), long (DataFrame rows), 1cm (high-resolution)
 - **Non-strict validation**: Skips bad profiles by default; set `strict=True` to raise exceptions
@@ -221,7 +221,6 @@ class TestModes:
 - `Makefile`: All development commands
 
 **Important constants**:
-- `SPLINE_TOLERANCE = 1e-6`: Mass preservation tolerance
 - `MIN_HORIZONS = 2`: Minimum for spline fitting
 - `MAX_CACHE_SIZE = 1000`: Algorithm matrix cache limit
 

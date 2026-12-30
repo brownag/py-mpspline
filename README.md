@@ -125,7 +125,6 @@ Output:
 | `vhigh` | float | 1000.0 | Maximum constraint for values |
 | `parallel` | bool | False | Use multiprocessing for multiple profiles |
 | `n_workers` | int | None | Number of worker processes (None = CPU count) |
-| `batch_size` | int | 100 | Currently has no effect |
 | `strict` | bool | False | Raise exceptions on validation errors (False = skip) |
 | `output_type` | str | `'long'` | `'long'` (one row per property and depth) or `'wide'` (one column per depth) |
 | `mode` | str | `'dcm'` | `'dcm'` (`target_depths`), `'1cm'` (every 1 cm), or `'icm'` (original horizons) |

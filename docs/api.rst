@@ -61,8 +61,3 @@ Standard Soil Properties
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. autodata:: mpspline.constants.STANDARD_SOIL_PROPERTIES
-
-Spline Tolerance
-~~~~~~~~~~~~~~~~
-
-.. autodata:: mpspline.constants.SPLINE_TOLERANCE

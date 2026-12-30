@@ -203,7 +203,7 @@ A: Enable parallel processing and limit the properties:
 
 **Q: Memory error with large dataset**
 
-A: Split the input and process it in parts. The ``batch_size`` parameter currently has no effect.
+A: Split the input and process it in parts.
 
 .. code-block:: python
 

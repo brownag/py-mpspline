@@ -27,7 +27,7 @@ For processing thousands of profiles, enable parallel processing to use multiple
 
 Results may come back in a different order than the input when ``parallel=True``, so include an identifier such as ``cokey`` in each profile.
 
-The ``batch_size`` parameter is accepted but currently has no effect. To limit memory use, split the input list and call ``mpspline()`` on each part.
+To limit memory use, split the input list and call ``mpspline()`` on each part.
 
 Reducing Computation
 --------------------

@@ -393,7 +393,6 @@ def mpspline(
     lam: float = 0.1,
     vlow: float = 0.0,
     vhigh: float = 1000.0,
-    batch_size: int = 100,
     parallel: bool = False,
     n_workers: int | None = None,
     strict: bool = False,
@@ -411,7 +410,6 @@ def mpspline(
             curve; smaller values follow the data more closely.
         vlow: Minimum constraint on predictions.
         vhigh: Maximum constraint on predictions.
-        batch_size: Accepted but currently has no effect.
         parallel: Use multiprocessing for bulk processing. Output order may
             differ from input order.
         n_workers: Number of worker processes. Default: CPU count.
@@ -455,7 +453,7 @@ def mpspline(
 
     logger.info(
         f"Starting harmonization of {len(components)} components "
-        f"(batch_size={batch_size}, parallel={parallel})"
+        f"(parallel={parallel})"
     )
 
     # Process components

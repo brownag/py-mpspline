@@ -15,7 +15,6 @@ Function Signature
         lam: float = 0.1,
         vlow: float = 0.0,
         vhigh: float = 1000.0,
-        batch_size: int = 100,
         parallel: bool = False,
         n_workers: int | None = None,
         strict: bool = False,
@@ -109,9 +108,6 @@ Parameters
 
         # Bulk density typically < 2 g/cm3
         result = mpspline(profile, var_name=['bdensity'], vhigh=2.0)
-
-**batch_size** : int
-    Accepted but currently has no effect on processing or memory use (default: 100)
 
 **parallel** : bool
     Enable multiprocessing (default: False)

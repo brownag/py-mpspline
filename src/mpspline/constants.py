@@ -70,9 +70,6 @@ STANDARD_SOIL_PROPERTIES: dict[str, str] = {
 # VALIDATION AND ALGORITHM PARAMETERS
 # ==============================================================================
 
-#: Relative tolerance for mass preservation checks (0.0001%).
-SPLINE_TOLERANCE: float = 1e-6
-
 # Minimum number of horizons required for spline fitting
 MIN_HORIZONS: int = 2
 
